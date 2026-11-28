@@ -223,6 +223,8 @@ data class Settings(
     @ColumnInfo(defaultValue = "1") val showCreditCards: Boolean = true,
     /** Home shows what people owe and are owed when anything is open. */
     @ColumnInfo(defaultValue = "1") val showDebts: Boolean = true,
+    /** Shape of every icon and initial badge. A BadgeShape id. */
+    @ColumnInfo(defaultValue = "'circle'") val badgeShape: String = "circle",
     /** Sync covers only [currency]; see SyncSchema. Set by the sync triggers. */
     val syncId: String? = null,
     @ColumnInfo(defaultValue = "0") val syncStamp: Long = 0

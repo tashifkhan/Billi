@@ -3,4 +3,6 @@
     <cache-path name="bill_photos" path="bill-photos/" />
     <!-- Copies of files shared to Billi, see SharedFiles -->
     <cache-path name="shared" path="shared/" />
+    <!-- Split receipts on their way to the share sheet -->
+    <cache-path name="receipts" path="receipts/" />
 </paths>

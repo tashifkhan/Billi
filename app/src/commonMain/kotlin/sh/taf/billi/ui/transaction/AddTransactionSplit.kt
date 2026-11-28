@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.Card
@@ -43,6 +42,7 @@ import sh.taf.billi.ui.debts.split.compute
 import sh.taf.billi.ui.debts.split.splitProblemText
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * The Debts part of a new transaction. An expense can be split with others;
@@ -115,7 +115,7 @@ internal fun AddTransactionSplitSection(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        .background(MaterialTheme.colorScheme.primaryContainer, LocalBadgeShape.current),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

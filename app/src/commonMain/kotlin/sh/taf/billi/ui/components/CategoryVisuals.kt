@@ -4,7 +4,6 @@ import sh.taf.billi.ui.platform.parseColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalance
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * Categories store an icon and a hex color. The icon is either a material icon
@@ -159,7 +159,7 @@ fun CategoryBadge(
     Box(
         modifier = modifier
             .size(size)
-            .background(tint, CircleShape),
+            .background(tint, LocalBadgeShape.current),
         contentAlignment = Alignment.Center
     ) {
         if (CategoryVisuals.isEmoji(iconName)) {

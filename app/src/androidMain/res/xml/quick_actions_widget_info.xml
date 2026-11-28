@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Resizable from 50x50dp up; the Glance widget picks a layout for each size.
+     Android 15+ shows a live preview from providePreview; older launchers show previewImage. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_quick_actions_description"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:minWidth="180dp"
-    android:minHeight="120dp"
-    android:previewImage="@drawable/ic_launcher_legacy"
-    android:resizeMode="horizontal|vertical"
+    android:minWidth="57dp"
+    android:minHeight="50dp"
+    android:minResizeWidth="50dp"
+    android:minResizeHeight="50dp"
+    android:maxResizeWidth="640dp"
+    android:maxResizeHeight="640dp"
     android:targetCellWidth="3"
-    android:targetCellHeight="2"
+    android:targetCellHeight="1"
+    android:previewImage="@drawable/widget_preview_quick_actions"
+    android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

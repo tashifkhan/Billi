@@ -29,6 +29,7 @@ object AppDestinations {
     const val STATEMENT_IMPORT = "statement_import"
     const val SMS_SETUP = "sms_setup"
     const val ACCOUNTS = "accounts"
+    const val DEBTS = "debts"
     const val AI_SETTINGS = "ai_settings"
     const val BACKUP = "backup"
 }

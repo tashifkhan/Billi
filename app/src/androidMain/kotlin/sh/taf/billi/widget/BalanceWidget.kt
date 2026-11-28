@@ -1,399 +1,142 @@
 package sh.taf.billi.widget
 
-import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
-import androidx.glance.Image
-import androidx.glance.ImageProvider
-import androidx.glance.LocalContext
+import androidx.glance.layout.size
+import androidx.glance.layout.height
+import androidx.glance.background
 import androidx.glance.LocalSize
-import androidx.glance.action.clickable
+import androidx.glance.ImageProvider
+import androidx.glance.Image
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
-import androidx.glance.layout.width
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import sh.taf.billi.R
-import sh.taf.billi.data.Account
 
 /**
- * Home-screen total-balance widget.
- *
- * Layout mirrors common finance “summary” cards: a soft total-balance pill with
- * privacy + expand controls, then a side-by-side Income / Expense breakdown for
- * the current month. Expanding reveals the top accounts by balance.
+ * Total balance, from a single row at 2x1 up to the month's income and
+ * spending and the top accounts at 4x3.
  */
-class BalanceWidget : GlanceAppWidget() {
+internal class BalanceWidget : BilliWidget() {
+    override val sizes = setOf(SIZE_2x1, SIZE_4x1, SIZE_2x2, SIZE_4x2, SIZE_4x3)
+    override val previewSize = SIZE_4x2
 
-    override val sizeMode = SizeMode.Responsive(
-        setOf(COMPACT, REGULAR, EXPANDED)
-    )
-
-    override val stateDefinition = PreferencesGlanceStateDefinition
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = loadWidgetSnapshot(context)
-        provideContent {
-            // No stored preference yet means the widget was just placed, so fall
-            // back to the user's app-wide "hide balances" choice.
-            val hidden = currentState(BalanceHiddenKey) ?: snapshot.hideBalancesByDefault
-            val expanded = currentState(BalanceExpandedKey) ?: false
-            BilliGlanceTheme(context, snapshot.palette) {
-                BalanceContent(
-                    context = context,
-                    snapshot = snapshot,
-                    hidden = hidden,
-                    expanded = expanded
-                )
+    @Composable
+    override fun Content(data: WidgetSnapshot, hidden: Boolean) {
+        WidgetRoot(onClick = open(WidgetDeepLink.DEST_HOME)) {
+            when {
+                isShort -> ShortBalance(data, hidden)
+                !isWide -> SquareBalance(data, hidden)
+                else -> WideBalance(data, hidden)
             }
         }
     }
+}
 
-    companion object {
-        /** Balance + income/expense row (matches the reference card stack). */
-        val COMPACT = DpSize(180.dp, 160.dp)
-
-        /** Wider total card, same breakdown. */
-        val REGULAR = DpSize(280.dp, 160.dp)
-
-        /** Room for account rows under the breakdown. */
-        val EXPANDED = DpSize(280.dp, 260.dp)
+/** 2x1 and 4x1: the total, and income and spending beside it when there's room. */
+@Composable
+private fun ShortBalance(data: WidgetSnapshot, hidden: Boolean) {
+    FullWidthRow {
+        if (isWide) {
+            ShapeIcon(R.drawable.ic_widget_wallet, 40.dp, GlanceTheme.colors.primaryContainer, GlanceTheme.colors.onPrimaryContainer)
+            HGap(10.dp)
+        }
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Label("Balance", size = 11.sp)
+            Money(formatShortMoney(data.currency, data.totalBalance), hidden, GlanceTheme.colors.onSurface, 19.sp)
+        }
+        if (isWide) {
+            Column(horizontalAlignment = Alignment.End) {
+                Money("+" + formatShortMoney(data.currency, data.monthIncome), hidden, Income, 12.sp, FontWeight.Medium)
+                Money("−" + formatShortMoney(data.currency, data.monthExpense), hidden, Expense, 12.sp, FontWeight.Medium)
+            }
+            HGap(10.dp)
+        }
+        EyeButton(hidden, 28.dp)
     }
 }
 
+/** 2x2: the total, then this month in and out as two pills. */
 @Composable
-private fun BalanceContent(
-    context: Context,
-    snapshot: WidgetSnapshot,
-    hidden: Boolean,
-    expanded: Boolean
-) {
-    val density = LocalContext.current.resources.displayMetrics.density
-    // Account rows only after the chevron expand — keeps the default layout matching
-    // the reference (total + income/expense) on every size.
-    val showAccounts = expanded
-
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .padding(4.dp)
-    ) {
-        TotalBalanceCard(
-            context = context,
-            snapshot = snapshot,
-            hidden = hidden,
-            expanded = showAccounts,
-            density = density
-        )
-
-        Spacer(GlanceModifier.height(8.dp))
-
+private fun SquareBalance(data: WidgetSnapshot, hidden: Boolean) {
+    Stack {
+        FullWidthRow {
+            Label("Balance", modifier = GlanceModifier.defaultWeight())
+            EyeButton(hidden)
+        }
+        Gap(4.dp)
+        Money(formatShortMoney(data.currency, data.totalBalance), hidden, GlanceTheme.colors.onSurface, 28.sp)
+        Column(modifier = GlanceModifier.defaultWeight()) {}
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            BreakdownCard(
-                title = "Income",
-                iconRes = R.drawable.ic_widget_trending_up,
-                amount = snapshot.monthIncome,
-                currency = snapshot.currency,
-                hidden = hidden,
-                density = density,
-                background = GlanceTheme.colors.secondaryContainer,
-                foreground = GlanceTheme.colors.onSecondaryContainer,
-                modifier = GlanceModifier.defaultWeight()
-            )
-            Spacer(GlanceModifier.width(8.dp))
-            BreakdownCard(
-                title = "Expense",
-                iconRes = R.drawable.ic_widget_trending_down,
-                amount = snapshot.monthExpense,
-                currency = snapshot.currency,
-                hidden = hidden,
-                density = density,
-                background = GlanceTheme.colors.tertiaryContainer,
-                foreground = GlanceTheme.colors.onTertiaryContainer,
-                modifier = GlanceModifier.defaultWeight()
-            )
-        }
-
-        if (showAccounts && snapshot.accounts.isNotEmpty()) {
-            Spacer(GlanceModifier.height(8.dp))
-            snapshot.accounts
-                .sortedByDescending { it.currentBalance }
-                .take(3)
-                .forEach { account ->
-                    AccountRow(
-                        account = account,
-                        currency = snapshot.currency,
-                        hidden = hidden,
-                        density = density
-                    )
-                    Spacer(GlanceModifier.height(6.dp))
-                }
-        } else if (showAccounts && snapshot.creditCardDebt > 0.0) {
-            Spacer(GlanceModifier.height(4.dp))
-            Text(
-                text = if (hidden) {
-                    "Cards $MASKED_AMOUNT"
-                } else {
-                    "Cards ${formatWidgetMoney(snapshot.currency, snapshot.creditCardDebt)} due"
-                },
-                style = TextStyle(
-                    color = GlanceTheme.colors.error,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                ),
-                maxLines = 1
-            )
+            FlowPill(null, "+" + formatShortMoney(data.currency, data.monthIncome), hidden, IncomeContainer, OnIncomeContainer, GlanceModifier.defaultWeight())
+            HGap(6.dp)
+            FlowPill(null, "−" + formatShortMoney(data.currency, data.monthExpense), hidden, ExpenseContainer, OnExpenseContainer, GlanceModifier.defaultWeight())
         }
     }
 }
 
+/** An arrow and an amount on a tonal pill: this month in, or out. */
 @Composable
-private fun TotalBalanceCard(
-    context: Context,
-    snapshot: WidgetSnapshot,
-    hidden: Boolean,
-    expanded: Boolean,
-    density: Float
-) {
-    val size = LocalSize.current
-    Column(
-        modifier = GlanceModifier
-            .fillMaxWidth()
-            .background(GlanceTheme.colors.primaryContainer)
-            .cornerRadius(28.dp)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .clickable(
-                actionStartActivity(
-                    WidgetDeepLink.intent(context, WidgetDeepLink.DEST_HOME)
-                )
-            )
-    ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Total balance",
-                style = TextStyle(
-                    color = GlanceTheme.colors.onPrimaryContainer,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                ),
-                modifier = GlanceModifier.defaultWeight()
-            )
-            // Soft rounded control chips — eye for privacy, chevron for expand.
-            SoftIconButton(
-                iconRes = if (hidden) {
-                    R.drawable.ic_widget_visibility
-                } else {
-                    R.drawable.ic_widget_visibility_off
-                },
-                contentDescription = if (hidden) "Show balance" else "Hide balance",
-                // Soft tonal chip on the same family as the card (like the reference).
-                background = GlanceTheme.colors.secondaryContainer,
-                foreground = GlanceTheme.colors.onSecondaryContainer,
-                onClick = actionRunCallback<ToggleBalanceVisibilityAction>()
-            )
-            Spacer(GlanceModifier.width(6.dp))
-            SoftIconButton(
-                iconRes = if (expanded) {
-                    R.drawable.ic_widget_collapse
-                } else {
-                    R.drawable.ic_widget_expand
-                },
-                contentDescription = if (expanded) "Hide accounts" else "Show accounts",
-                background = GlanceTheme.colors.secondaryContainer,
-                foreground = GlanceTheme.colors.onSecondaryContainer,
-                onClick = actionRunCallback<ToggleBalanceExpandedAction>()
-            )
-        }
-
-        Spacer(GlanceModifier.height(10.dp))
-
-        AmountOrMask(
-            amount = snapshot.totalBalance,
-            currency = snapshot.currency,
-            hidden = hidden,
-            density = density,
-            color = GlanceTheme.colors.onPrimaryContainer,
-            large = size.width >= BalanceWidget.REGULAR.width,
-            pipDp = if (size.width >= BalanceWidget.REGULAR.width) 12f else 10f
-        )
-    }
-}
-
-@Composable
-private fun BreakdownCard(
-    title: String,
-    iconRes: Int,
-    amount: Double,
-    currency: String,
-    hidden: Boolean,
-    density: Float,
-    background: ColorProvider,
-    foreground: ColorProvider,
-    modifier: GlanceModifier = GlanceModifier
-) {
-    Column(
-        modifier = modifier
-            .background(background)
-            .cornerRadius(22.dp)
-            .padding(horizontal = 12.dp, vertical = 12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                provider = ImageProvider(iconRes),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(foreground),
-                modifier = GlanceModifier.size(16.dp)
-            )
-            Spacer(GlanceModifier.width(6.dp))
-            Text(
-                text = title,
-                style = TextStyle(
-                    color = foreground,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                ),
-                maxLines = 1
-            )
-        }
-        Spacer(GlanceModifier.height(8.dp))
-        AmountOrMask(
-            amount = amount,
-            currency = currency,
-            hidden = hidden,
-            density = density,
-            color = foreground,
-            large = false,
-            pipDp = 8f
-        )
-    }
-}
-
-@Composable
-private fun SoftIconButton(
-    iconRes: Int,
-    contentDescription: String,
-    background: ColorProvider,
-    foreground: ColorProvider,
-    onClick: androidx.glance.action.Action
-) {
-    // Rounded square chip, not a cookie — matches the reference controls.
-    Box(
-        modifier = GlanceModifier
-            .size(32.dp)
-            .background(background)
-            .cornerRadius(12.dp)
-            .clickable(onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            provider = ImageProvider(iconRes),
-            contentDescription = contentDescription,
-            colorFilter = ColorFilter.tint(foreground),
-            modifier = GlanceModifier.size(16.dp)
-        )
-    }
-}
-
-@Composable
-private fun AmountOrMask(
-    amount: Double,
-    currency: String,
-    hidden: Boolean,
-    density: Float,
-    color: ColorProvider,
-    large: Boolean,
-    pipDp: Float
-) {
-    if (hidden) {
-        Image(
-            provider = ImageProvider(maskedMoneyBitmap(density, count = 6, pipDp = pipDp)),
-            contentDescription = "Hidden amount",
-            colorFilter = ColorFilter.tint(color),
-            modifier = GlanceModifier.height(if (large) 16.dp else 12.dp)
-        )
-    } else {
-        Text(
-            text = formatWidgetMoney(currency, amount),
-            style = TextStyle(
-                color = color,
-                fontSize = if (large) 28.sp else 18.sp,
-                fontWeight = FontWeight.Bold
-            ),
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun AccountRow(
-    account: Account,
-    currency: String,
-    hidden: Boolean,
-    density: Float
-) {
+private fun FlowPill(icon: Int?, amount: String, hidden: Boolean, container: ColorProvider, content: ColorProvider, modifier: GlanceModifier) {
     Row(
-        modifier = GlanceModifier
-            .fillMaxWidth()
-            .background(GlanceTheme.colors.secondaryContainer)
-            .cornerRadius(16.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.height(34.dp).rounded(container, PILL).padding(horizontal = if (icon == null) 4.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = if (icon == null) Alignment.CenterHorizontally else Alignment.Start
     ) {
-        Text(
-            text = account.name,
-            style = TextStyle(
-                color = GlanceTheme.colors.onSecondaryContainer,
-                fontSize = 13.sp
-            ),
-            maxLines = 1,
-            modifier = GlanceModifier.defaultWeight()
-        )
-        if (hidden) {
-            Image(
-                provider = ImageProvider(maskedMoneyBitmap(density, count = 5, pipDp = 7f)),
-                contentDescription = "Hidden amount",
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
-                modifier = GlanceModifier.height(10.dp)
-            )
-        } else {
-            Text(
-                text = formatWidgetMoney(currency, account.currentBalance),
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSecondaryContainer,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                maxLines = 1
-            )
+        if (icon != null) {
+            Image(ImageProvider(icon), null, colorFilter = ColorFilter.tint(content), modifier = GlanceModifier.size(14.dp))
+            HGap(4.dp)
+        }
+        Money(amount, hidden, content, if (icon == null) 12.sp else 13.sp)
+    }
+}
+
+/** 4x2 and up: a hero card with the total beside in and out; accounts under it when tall. */
+@Composable
+private fun WideBalance(data: WidgetSnapshot, hidden: Boolean) {
+    Stack {
+        WidgetHeader(R.drawable.ic_widget_wallet, "Total balance", hidden)
+        Gap(6.dp)
+        val hero = if (isTall) GlanceModifier.fillMaxWidth().height(92.dp) else GlanceModifier.fillMaxWidth().defaultWeight()
+        Row(modifier = hero) {
+            val tones = LocalWidgetTones.current
+            Tile(tones.hero, GlanceModifier.defaultWeight().fillMaxHeight(), radius = 18.dp, padding = 12.dp) {
+                Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
+                    Label(data.monthName, tones.onHero, 11.sp)
+                    Money(formatShortMoney(data.currency, data.totalBalance), hidden, tones.onHero, 26.sp)
+                }
+            }
+            HGap(6.dp)
+            Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                FlowPill(R.drawable.ic_widget_trending_up, formatShortMoney(data.currency, data.monthIncome), hidden, IncomeContainer, OnIncomeContainer, GlanceModifier.fillMaxWidth().defaultWeight())
+                Gap(6.dp)
+                FlowPill(R.drawable.ic_widget_trending_down, formatShortMoney(data.currency, data.monthExpense), hidden, ExpenseContainer, OnExpenseContainer, GlanceModifier.fillMaxWidth().defaultWeight())
+            }
+        }
+        if (isTall && data.accounts.isNotEmpty()) {
+            Gap(6.dp)
+            // Each account row is about 32dp; show as many as fit.
+            val rows = ((LocalSize.current.height.value - 28 - 32 - 98 - 6) / 32).toInt().coerceIn(1, 4)
+            data.accounts.take(rows).forEach { account ->
+                Row(modifier = GlanceModifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ShapeInitial(account.name, 22.dp, hexColor(account.colorHex), OnSwatch)
+                    HGap(8.dp)
+                    Label(account.name, GlanceTheme.colors.onSurface, 13.sp, FontWeight.Normal, GlanceModifier.defaultWeight())
+                    Money(formatWidgetMoney(data.currency, account.balance), hidden, GlanceTheme.colors.onSurface, 13.sp)
+                }
+            }
         }
     }
 }

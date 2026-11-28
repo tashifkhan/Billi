@@ -44,7 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         /** Bump with every migration. Backups made on a newer schema are refused. */
-        const val SCHEMA_VERSION = 18
+        const val SCHEMA_VERSION = 19
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override suspend fun migrate(connection: SQLiteConnection) {
@@ -257,6 +257,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Icon badges get a shape picked in Appearance. */
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                Sql.of(connection).exec("ALTER TABLE settings ADD COLUMN badgeShape TEXT NOT NULL DEFAULT 'circle'")
+            }
+        }
+
         internal val MIGRATIONS: Array<Migration>
             get() = arrayOf(
                 MIGRATION_2_3,
@@ -274,7 +281,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_14_15,
                 MIGRATION_15_16,
                 MIGRATION_16_17,
-                MIGRATION_17_18
+                MIGRATION_17_18,
+                MIGRATION_18_19
             )
 
         /** Seeds a new database and keeps the sync triggers installed. Tests add it too. */

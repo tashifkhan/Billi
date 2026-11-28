@@ -24,6 +24,7 @@ fun BilliTheme(
     expressive: Boolean = true,
     amoledDark: Boolean = false,
     highContrast: Boolean = false,
+    badgeShape: BadgeShape = BadgeShape.Circle,
     content: @Composable () -> Unit
 ) {
     val dynamic = if (palette == BilliPalette.Dynamic) dynamicColorScheme(darkTheme) else null
@@ -32,7 +33,11 @@ fun BilliTheme(
         .let { if (darkTheme && amoledDark) it.toAmoled() else it }
         .let { if (highContrast) it.withHighContrast(darkTheme) else it }
 
-    CompositionLocalProvider(LocalSpacing provides Spacing()) {
+    CompositionLocalProvider(
+        LocalSpacing provides Spacing(),
+        LocalBadgeShape provides badgeShape.toShape(),
+        LocalBadgeShapeStyle provides badgeShape
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             // Same MaterialTheme call site for both modes — only motion changes.

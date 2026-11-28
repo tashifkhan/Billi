@@ -2,6 +2,28 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.0.4
+
+### Home screen widgets
+
+- Eight widgets instead of two: Balance, Spending, Budgets, Where it went, Debts, Recent, Credit cards and Quick add.
+- Every widget resizes in both directions, from one or two cells up to 4x4, and shows more as it grows. Balance goes from a single amount to income, spending and your top accounts. Recent fills whatever height it has with transactions, and tapping one opens it.
+- Spending draws this month's running total over last month's and says how far ahead or behind you are. Budgets shows a ring for your fullest budget, or bars for all of them. Where it went ranks this month's categories with their share.
+- The widget picker shows a real preview of each widget, drawn from made-up numbers so your balances never appear there. Android 15 and later get live previews.
+- Widgets fill their cell with the launcher's own corner radius, and follow your palette, dark mode and icon shape. Each one has its own eye button, and starts hidden when "Hide balances by default" is on.
+- Widgets update when debts, budgets, the palette, the icon shape or the currency change, not only when a balance moves.
+
+### Split receipts and debt statements
+
+- Share a split as a receipt. Split a bill, a transaction's split sheet and a saved split all have Share receipt. It opens the share sheet with a PDF: the total, who paid, how it was divided, the items with who had them, tax and charges, each person's share, and who to pay back. The same receipt goes along as text for chat apps.
+- Share one person's statement from their page in Debts: where the balance stands, what you lent and what they paid back, every entry with the balance after it, and what settles you up.
+- On the web, both are shared as text.
+
+### Appearance
+
+- Pick one icon shape for the whole app under Appearance: circle, square, 4-, 7- or 9-sided cookie, arch, clover, flower, sunny, burst, pentagon or gem. Category, account, people and settings icons all change with it, and so do the widgets and shared PDFs.
+- Everyone in Debts has the same avatar shape. It used to change from person to person.
+
 ## 2.0.3
 
 ### Transactions

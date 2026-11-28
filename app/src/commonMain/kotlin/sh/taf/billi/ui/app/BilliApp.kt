@@ -20,6 +20,7 @@ import sh.taf.billi.ui.ai.LocalAiEnabled
 import sh.taf.billi.ui.backup.BackupScreen
 import sh.taf.billi.ui.onboarding.OnboardingScreen
 import sh.taf.billi.ui.lock.AppLockScreen
+import sh.taf.billi.ui.theme.BadgeShape
 import sh.taf.billi.ui.theme.BilliPalette
 import sh.taf.billi.ui.theme.BilliTheme
 
@@ -43,7 +44,8 @@ fun BilliApp(viewModel: AppViewModel = koinViewModel()) {
         palette = BilliPalette.fromId(settings?.colorPalette),
         expressive = settings?.expressiveUi ?: true,
         amoledDark = settings?.amoledDark ?: false,
-        highContrast = settings?.highContrast ?: false
+        highContrast = settings?.highContrast ?: false,
+        badgeShape = BadgeShape.fromId(settings?.badgeShape)
     ) {
         CompositionLocalProvider(LocalAiEnabled provides (settings?.aiEnabled != false)) {
         Surface(

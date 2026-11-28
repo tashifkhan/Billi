@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.Dns
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ai.provider.BuiltInProviders
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * A provider's avatar: its real logo on a tonal circle, ringed in the accent
@@ -39,7 +39,7 @@ internal fun ProviderAvatar(
         if (custom) null else ProviderLogos.forProvider(providerId, mono)
     }
     val ring = if (configured) {
-        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, LocalBadgeShape.current)
     } else {
         Modifier
     }
@@ -47,7 +47,7 @@ internal fun ProviderAvatar(
         modifier = modifier
             .size(size)
             .then(ring)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, LocalBadgeShape.current),
         contentAlignment = Alignment.Center
     ) {
         val glyph = size * 0.52f

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.theme.spacing
 import sh.taf.billi.ui.components.elasticCard
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 @Composable
 fun AppearanceToggleCard(
@@ -57,7 +57,7 @@ fun AppearanceToggleCard(
                     .size(48.dp)
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
-                        CircleShape
+                        LocalBadgeShape.current
                     ),
                 contentAlignment = Alignment.Center
             ) {

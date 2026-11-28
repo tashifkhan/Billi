@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Star
@@ -35,6 +34,7 @@ import sh.taf.billi.ui.components.groupShape
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -93,7 +93,7 @@ internal fun AccountListRow(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(accent, CircleShape),
+                        .background(accent, LocalBadgeShape.current),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

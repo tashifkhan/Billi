@@ -50,7 +50,7 @@ class MigrationTest {
         )
         // No DROP COLUMN before SQLite 3.35, so recreate each (still empty) table
         // from its own CREATE statement minus the version 10 columns.
-        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts)`(?:[^,)']|'[^']*')*""")
+        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts|badgeShape)`(?:[^,)']|'[^']*')*""")
         // Tables added after 9 didn't exist yet.
         val laterTables = setOf("debt_people", "debt_entries", "merchant_renames")
         laterTables.forEach { raw.execSQL("DROP TABLE `$it`") }
@@ -129,6 +129,8 @@ class MigrationTest {
         assertEquals("1", syncId("SELECT aiEnabled FROM settings WHERE id = 1"))
         assertEquals(1L, db.long("SELECT showCreditCards FROM settings WHERE id = 1"))
         assertEquals(1L, db.long("SELECT showDebts FROM settings WHERE id = 1"))
+        // 18 to 19: badges stay round.
+        assertEquals("circle", syncId("SELECT badgeShape FROM settings WHERE id = 1"))
         db.exec("INSERT INTO debt_people (name, createdAt) VALUES ('Radhika', 'c')")
         assertEquals("person:radhika", syncId("SELECT syncId FROM debt_people"))
         db.exec("DELETE FROM debt_people")
@@ -243,7 +245,7 @@ class MigrationTest {
         ).use { raw ->
             val create = raw.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'settings'", null)
                 .use { it.moveToFirst(); it.getString(0) }
-            val addedColumns = Regex(""",\s*`(showCreditCards|showDebts)`[^,]*""")
+            val addedColumns = Regex(""",\s*`(showCreditCards|showDebts|badgeShape)`(?:[^,)']|'[^']*')*""")
             raw.execSQL("DROP TABLE settings")
             raw.execSQL(create.replace(addedColumns, ""))
             raw.execSQL("CREATE UNIQUE INDEX index_settings_syncId ON settings (syncId)")

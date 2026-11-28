@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -39,6 +38,7 @@ import sh.taf.billi.ui.components.GroupPosition
 import sh.taf.billi.ui.components.groupShape
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * One SMS that looked financial but matched no bank parser. Reads like a
@@ -68,7 +68,7 @@ fun UnrecognizedSmsCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = CircleShape,
+                    shape = LocalBadgeShape.current,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     modifier = Modifier.size(40.dp)
                 ) {

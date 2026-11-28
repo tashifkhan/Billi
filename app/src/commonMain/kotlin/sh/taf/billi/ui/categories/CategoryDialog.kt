@@ -47,6 +47,7 @@ import sh.taf.billi.ui.components.ChoiceCards
 import sh.taf.billi.ui.components.ChoiceOption
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 private val categoryColors = listOf(
     "#FFDFBA", "#FFB3BA", "#D0F4DE", "#A9DEF9", "#E4C1F9",
@@ -199,8 +200,8 @@ private fun IconChoice(iconName: String, selected: Boolean, onClick: () -> Unit)
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(if (selected) colors.primaryContainer else colors.surfaceContainerHighest, CircleShape)
-            .then(if (selected) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier)
+            .background(if (selected) colors.primaryContainer else colors.surfaceContainerHighest, LocalBadgeShape.current)
+            .then(if (selected) Modifier.border(2.dp, colors.primary, LocalBadgeShape.current) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

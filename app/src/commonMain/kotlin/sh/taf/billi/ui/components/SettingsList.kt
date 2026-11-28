@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * Pixel-settings-style list: each group is a stack of rows with large rounded
@@ -105,7 +105,7 @@ fun SettingsItemIcon(
     Box(
         modifier = Modifier
             .size(44.dp)
-            .background(containerColor, CircleShape),
+            .background(containerColor, LocalBadgeShape.current),
         contentAlignment = Alignment.Center
     ) {
         Icon(

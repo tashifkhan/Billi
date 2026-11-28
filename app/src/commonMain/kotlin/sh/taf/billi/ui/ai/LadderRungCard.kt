@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -32,6 +31,7 @@ import sh.taf.billi.ui.components.GroupPosition
 import sh.taf.billi.ui.components.groupShape
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /** One rung as the ladder screen shows it. */
 data class RungRow(
@@ -72,7 +72,7 @@ internal fun LadderRungCard(
     ) {
         Column(modifier = Modifier.padding(start = MaterialTheme.spacing.medium, end = 4.dp, top = 10.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Surface(shape = LocalBadgeShape.current, color = MaterialTheme.colorScheme.primaryContainer) {
                     Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                         Text(
                             "${row.number}",

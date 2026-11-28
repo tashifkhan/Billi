@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /** Soft field card used inside bottom sheets (date/time, amount hero, etc.). */
 @Composable
@@ -91,7 +91,7 @@ fun SheetToggleCard(
                         .size(44.dp)
                         .background(
                             MaterialTheme.colorScheme.primaryContainer,
-                            CircleShape
+                            LocalBadgeShape.current
                         ),
                     contentAlignment = Alignment.Center
                 ) {

@@ -2,10 +2,16 @@ package sh.taf.billi.widget
 
 import android.content.Context
 import android.os.Build
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.glance.GlanceTheme
+import androidx.glance.color.ColorProvider
 import androidx.glance.material3.ColorProviders
+import androidx.glance.unit.ColorProvider
 import sh.taf.billi.ui.theme.BilliPalette
 import sh.taf.billi.ui.theme.colorScheme
 
@@ -17,30 +23,49 @@ import sh.taf.billi.ui.theme.colorScheme
  * schemes the app uses. "dynamic" defers to the launcher's wallpaper colors on
  * Android 12+, which is what a home screen widget should follow anyway.
  */
-internal fun billiWidgetColors(
-    context: Context,
-    palette: BilliPalette
-): androidx.glance.color.ColorProviders {
+private fun schemes(context: Context, palette: BilliPalette): Pair<ColorScheme, ColorScheme> {
     val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     return if (palette == BilliPalette.Dynamic && dynamicAvailable) {
-        ColorProviders(
-            light = dynamicLightColorScheme(context),
-            dark = dynamicDarkColorScheme(context)
-        )
+        dynamicLightColorScheme(context) to dynamicDarkColorScheme(context)
     } else {
-        ColorProviders(
-            light = palette.colorScheme(darkTheme = false),
-            dark = palette.colorScheme(darkTheme = true)
-        )
+        palette.colorScheme(darkTheme = false) to palette.colorScheme(darkTheme = true)
     }
 }
 
+/**
+ * The surface container roles Glance's color set leaves out. Material 3 puts
+ * widget content on these: the widget body on [container], cards inside it on
+ * [high], chips and tracks on [highest].
+ */
+internal data class WidgetTones(
+    val low: ColorProvider,
+    val container: ColorProvider,
+    val high: ColorProvider,
+    val highest: ColorProvider,
+    /** The one bold card a widget leads with: primary in light, primary container in dark. */
+    val hero: ColorProvider,
+    val onHero: ColorProvider
+)
+
+internal val LocalWidgetTones = staticCompositionLocalOf<WidgetTones> { error("No BilliGlanceTheme") }
+
 /** Wraps [content] in the app's palette. Glance picks light/dark by system config. */
-@androidx.compose.runtime.Composable
+@Composable
 internal fun BilliGlanceTheme(
     context: Context,
     palette: BilliPalette,
-    content: @androidx.compose.runtime.Composable () -> Unit
+    content: @Composable () -> Unit
 ) {
-    GlanceTheme(colors = billiWidgetColors(context, palette), content = content)
+    val (light, dark) = schemes(context, palette)
+    val tones = WidgetTones(
+        low = ColorProvider(day = light.surfaceContainerLow, night = dark.surfaceContainerLow),
+        container = ColorProvider(day = light.surfaceContainer, night = dark.surfaceContainer),
+        high = ColorProvider(day = light.surfaceContainerHigh, night = dark.surfaceContainerHigh),
+        highest = ColorProvider(day = light.surfaceContainerHighest, night = dark.surfaceContainerHighest),
+        hero = ColorProvider(day = light.primary, night = dark.primaryContainer),
+        onHero = ColorProvider(day = light.onPrimary, night = dark.onPrimaryContainer)
+    )
+    GlanceTheme(colors = ColorProviders(light = light, dark = dark)) {
+        CompositionLocalProvider(LocalWidgetTones provides tones, content = content)
+    }
 }

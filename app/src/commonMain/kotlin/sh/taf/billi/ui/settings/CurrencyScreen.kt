@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -33,6 +32,7 @@ import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 internal data class CurrencyOption(
     val symbol: String,
@@ -126,7 +126,7 @@ fun CurrencyScreen(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerHigh
                                         },
-                                        CircleShape
+                                        LocalBadgeShape.current
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {

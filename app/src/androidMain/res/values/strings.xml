@@ -15,9 +15,6 @@
     <string name="total_balance">Total balance</string>
     <string name="income">Income</string>
     <string name="expense">Expense</string>
-    <string name="widget_balance">Billi balance</string>
-    <string name="widget_balance_description">Total balance with this month’s income and expense</string>
-    <string name="widget_quick_actions">Billi quick actions</string>
     <!-- Launcher shortcuts (long-press the app icon) -->
     <string name="shortcut_add_short">Add transaction</string>
     <string name="shortcut_add_long">Add an expense or income</string>
@@ -28,5 +25,21 @@
     <string name="shortcut_analytics_short">Spending</string>
     <string name="shortcut_analytics_long">See where your money went</string>
     <string name="shortcut_ai_off">AI is off in Billi</string>
-    <string name="widget_quick_actions_description">Add a transaction and jump to home, SMS rescan, AI import, or accounts</string>
+    <!-- Home screen widgets: name and description in the launcher's widget picker -->
+    <string name="widget_balance">Balance</string>
+    <string name="widget_balance_description">Your total balance, this month in and out, and your top accounts</string>
+    <string name="widget_spending">Spending</string>
+    <string name="widget_spending_description">This month\'s spending against last month, as a line</string>
+    <string name="widget_budgets">Budgets</string>
+    <string name="widget_budgets_description">How much of each budget is left this month</string>
+    <string name="widget_categories">Where it went</string>
+    <string name="widget_categories_description">This month\'s spending by category</string>
+    <string name="widget_debts">Debts</string>
+    <string name="widget_debts_description">What people owe you and what you owe</string>
+    <string name="widget_recent">Recent</string>
+    <string name="widget_recent_description">Your latest transactions, with a button to add one</string>
+    <string name="widget_cards">Credit cards</string>
+    <string name="widget_cards_description">What\'s due on your cards and how much of the limit it uses</string>
+    <string name="widget_quick_actions">Quick add</string>
+    <string name="widget_quick_actions_description">Add a transaction in one tap, plus AI, SMS rescan and analytics</string>
 </resources>

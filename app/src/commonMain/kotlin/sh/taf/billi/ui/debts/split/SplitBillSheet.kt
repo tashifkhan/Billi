@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.data.repository.DebtShare
+import sh.taf.billi.export.splitReceipt
 import sh.taf.billi.ui.debts.DebtDateButton
 import sh.taf.billi.ui.debts.nowEntryDate
 import sh.taf.billi.ui.theme.spacing
@@ -126,6 +127,9 @@ fun SplitBillSheet(
                 outcome = outcome,
                 onClick = { onSave(outcome.billEntries(payer), note, date) }
             )
+            ShareReceiptButton(enabled = outcome.isValid) {
+                splitReceipt(note, date, currency, totalText.toDoubleOrNull() ?: 0.0, plan, outcome, payer)
+            }
         }
     }
 }

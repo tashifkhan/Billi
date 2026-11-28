@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
 package sh.taf.billi.ui.app
 
 import androidx.lifecycle.ViewModel
@@ -12,6 +14,8 @@ import sh.taf.billi.core.AppTab
 import sh.taf.billi.core.NavTabs
 import sh.taf.billi.data.Settings
 import sh.taf.billi.data.repository.AccountRepository
+import sh.taf.billi.data.repository.BudgetRepository
+import sh.taf.billi.data.repository.DebtRepository
 import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +23,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -35,6 +41,8 @@ class AppViewModel(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
     settingsRepository: SettingsRepository,
+    debtRepository: DebtRepository,
+    budgetRepository: BudgetRepository,
     private val navigator: AppNavigator,
     private val privacySession: PrivacySession,
     private val lockGuard: AppLockGuard,
@@ -128,12 +136,21 @@ class AppViewModel(
         viewModelScope.launch {
             transactionRepository.processRecurringTransactions()
         }
-        // Keep home screen widgets in step with in-app edits; account rows carry
-        // the running balance, so this covers transaction changes too.
+        // Keep home screen widgets in step with in-app edits. Account rows carry
+        // the running balance, so they cover transaction changes too. Debts,
+        // budgets and the settings widgets draw with (palette, badge shape,
+        // hidden amounts, AI) change on their own. Edits come in bursts, so
+        // wait for a quiet moment before redrawing.
         viewModelScope.launch {
-            accountRepository.allAccounts.collect {
-                platform.refreshWidgets()
-            }
+            combine(
+                accountRepository.allAccounts,
+                debtRepository.debtPeople,
+                budgetRepository.allBudgets,
+                settingsRepository.settings.map { listOf(it?.colorPalette, it?.badgeShape, it?.hideBalancesByDefault, it?.aiEnabled, it?.currency) }
+                    .distinctUntilChanged()
+            ) { _, _, _, _ -> Unit }
+                .debounce(400)
+                .collect { platform.refreshWidgets() }
         }
         viewModelScope.launch {
             settingsRepository.settings

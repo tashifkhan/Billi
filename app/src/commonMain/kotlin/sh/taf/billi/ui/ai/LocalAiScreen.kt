@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -55,6 +54,7 @@ import sh.taf.billi.ui.components.SettingsSectionLabel
 import sh.taf.billi.ui.components.groupPositionOf
 import sh.taf.billi.ui.theme.spacing
 import org.koin.compose.viewmodel.koinViewModel
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /** Everything about the on-device model: status, download, limits and a test. */
 @Composable
@@ -146,7 +146,7 @@ private fun LocalStatusCard(status: LocalAiStatus) {
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                Surface(shape = LocalBadgeShape.current, color = MaterialTheme.colorScheme.primaryContainer) {
                     Icon(
                         imageVector = Icons.Rounded.Smartphone,
                         contentDescription = null,

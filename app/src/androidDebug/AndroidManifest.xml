@@ -16,5 +16,10 @@
                 <data android:scheme="billi" android:host="debug" android:path="/seed-demo" />
             </intent-filter>
         </activity>
+        <!-- Every widget at every size, for screenshots. See WidgetGalleryActivity. -->
+        <activity
+            android:name=".debug.WidgetGalleryActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
     </application>
 </manifest>
