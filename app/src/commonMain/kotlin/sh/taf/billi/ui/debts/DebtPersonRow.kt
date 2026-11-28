@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,15 +32,16 @@ import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.platform.handCursor
 import sh.taf.billi.ui.theme.ExpenseRed
 import sh.taf.billi.ui.theme.IncomeGreen
+import sh.taf.billi.ui.theme.LocalBadgeShape
 import sh.taf.billi.ui.theme.spacing
 import kotlin.math.abs
 
 /**
  * One person in a segmented group: a shaped avatar with their initials, how
  * many entries and when the last one was, and the balance in a tonal pill.
- * The avatar's shape and tone come from the name, so a person keeps theirs.
+ * Every avatar takes the shape picked in Appearance. The tone comes from the
+ * name, so a person keeps theirs.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DebtPersonRow(
     entry: DebtPersonBalance,
@@ -57,7 +55,7 @@ internal fun DebtPersonRow(
     val haptics = rememberHaptics()
     val seed = abs(entry.person.name.lowercase().hashCode())
     val tone = rowTone(seed)
-    val avatarShape = avatarShapes[seed % avatarShapes.size].toShape()
+    val avatarShape = LocalBadgeShape.current
     Surface(
         onClick = {
             haptics.click()
@@ -163,13 +161,3 @@ private fun initials(name: String): String =
         .take(2)
         .joinToString("") { it.take(1).uppercase() }
         .ifEmpty { "?" }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val avatarShapes = listOf(
-    MaterialShapes.Cookie9Sided,
-    MaterialShapes.Clover4Leaf,
-    MaterialShapes.Sunny,
-    MaterialShapes.Cookie6Sided,
-    MaterialShapes.Pentagon,
-    MaterialShapes.Circle
-)
