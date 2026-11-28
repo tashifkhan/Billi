@@ -91,6 +91,13 @@ fun AppearanceScreen(
 
             Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
 
+            BadgeShapePicker(
+                selectedId = current.badgeShape,
+                onSelect = { shape -> viewModel.editSettings { it.copy(badgeShape = shape.id) } }
+            )
+
+            Spacer(Modifier.height(MaterialTheme.spacing.small))
+
             AppearanceToggleCard(
                 icon = Icons.Rounded.DarkMode,
                 title = "AMOLED Black",
