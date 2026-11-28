@@ -35,5 +35,7 @@ class BilliApplication : Application(), Configuration.Provider {
         // schedule an upload when sync is on.
         SyncScheduling.watchLocalChanges(this)
         sh.taf.billi.ai.local.DebugLocalAi.install(this)
+        // Live widget previews for the launcher's picker, once per version.
+        runCatching { sh.taf.billi.widget.PreviewWorker.schedule(this) }
     }
 }
