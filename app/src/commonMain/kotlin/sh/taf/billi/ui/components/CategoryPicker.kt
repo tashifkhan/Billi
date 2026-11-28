@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Payments
@@ -29,6 +28,7 @@ import sh.taf.billi.ui.categories.CategoriesViewModel
 import sh.taf.billi.ui.categories.CategoryDialog
 import sh.taf.billi.ui.theme.spacing
 import org.koin.compose.viewmodel.koinViewModel
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * Collapsed category field. Tap opens a searchable sheet of options.
@@ -165,7 +165,7 @@ private fun NewCategoryRow(query: String, position: GroupPosition, onClick: (Str
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    .background(MaterialTheme.colorScheme.primaryContainer, LocalBadgeShape.current),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -251,7 +251,7 @@ fun CategoryPickerWithOverall(
                         .size(40.dp)
                         .background(
                             MaterialTheme.colorScheme.secondaryContainer,
-                            CircleShape
+                            LocalBadgeShape.current
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -312,7 +312,7 @@ fun CategoryPickerWithOverall(
                                             .size(40.dp)
                                             .background(
                                                 MaterialTheme.colorScheme.secondaryContainer,
-                                                CircleShape
+                                                LocalBadgeShape.current
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {

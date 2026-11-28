@@ -7,7 +7,6 @@ import androidx.compose.material.icons.rounded.Check
 
 import androidx.compose.foundation.layout.size
 
-import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.background
 
@@ -52,6 +51,7 @@ import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.ExpenseRed
 import sh.taf.billi.ui.theme.IncomeGreen
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /** One transaction card: category badge, title, details line and signed amount. */
 @Composable
@@ -127,7 +127,7 @@ fun TransactionRow(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .background(MaterialTheme.colorScheme.primary, LocalBadgeShape.current),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

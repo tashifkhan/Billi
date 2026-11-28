@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -27,6 +26,7 @@ import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.theme.ExpenseRed
 import sh.taf.billi.ui.theme.IncomeGreen
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 @Composable
 internal fun StatementPreviewRow(
@@ -56,7 +56,7 @@ internal fun StatementPreviewRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(LocalBadgeShape.current)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {

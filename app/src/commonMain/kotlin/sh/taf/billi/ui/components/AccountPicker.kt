@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.Account
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /** Collapsed account field + searchable sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +66,7 @@ fun AccountPicker(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(accent, CircleShape),
+                        .background(accent, LocalBadgeShape.current),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -116,7 +116,7 @@ fun AccountPicker(
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .background(accent, CircleShape),
+                                        .background(accent, LocalBadgeShape.current),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(

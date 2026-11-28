@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.platform.isImeVisible
 import sh.taf.billi.ui.theme.spacing
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 @Composable
 internal fun PickerCollapsedRow(
@@ -119,7 +119,7 @@ internal fun PickerPlaceholderIcon(icon: ImageVector) {
             .size(40.dp)
             .background(
                 MaterialTheme.colorScheme.surfaceContainerHigh,
-                CircleShape
+                LocalBadgeShape.current
             ),
         contentAlignment = Alignment.Center
     ) {

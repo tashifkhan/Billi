@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,6 +32,7 @@ import sh.taf.billi.ui.components.MoneyText
 import sh.taf.billi.ui.format.formatMoneyAmount
 import sh.taf.billi.ui.theme.spacing
 import kotlin.math.roundToInt
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * The expanded half of the balance card: one row per account with its icon,
@@ -139,7 +139,7 @@ private fun AccountRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .background(contentColor.copy(alpha = 0.12f), CircleShape),
+                .background(contentColor.copy(alpha = 0.12f), LocalBadgeShape.current),
             contentAlignment = Alignment.Center
         ) {
             Icon(

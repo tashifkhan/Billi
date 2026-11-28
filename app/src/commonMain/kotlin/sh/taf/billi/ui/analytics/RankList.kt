@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,7 @@ import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
 import kotlin.math.roundToInt
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 @Composable
 internal fun RankList(ranks: List<RankItem>, currency: String, onClick: (AnalyticsGroup) -> Unit) {
@@ -142,7 +142,7 @@ private fun RankAvatar(rank: RankItem, container: Color, content: Color, size: D
         rank.icon != null -> Box(
             modifier = Modifier
                 .size(size)
-                .clip(CircleShape)
+                .clip(LocalBadgeShape.current)
                 .background(container),
             contentAlignment = Alignment.Center
         ) {
@@ -160,7 +160,7 @@ internal fun GroupAvatar(label: String, iconName: String?, colorHex: String?, ac
         Box(
             modifier = Modifier
                 .size(size)
-                .clip(CircleShape)
+                .clip(LocalBadgeShape.current)
                 .background(accent.copy(alpha = 0.25f)),
             contentAlignment = Alignment.Center
         ) {

@@ -56,6 +56,7 @@ import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
 import kotlin.math.abs
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 private const val MAX_RESULTS = 6
 private const val MAX_SUGGESTIONS = 6
@@ -278,7 +279,7 @@ private fun ResultRow(
 @Composable
 internal fun SplitAvatar(name: String, size: Dp = 40.dp) {
     Surface(
-        shape = CircleShape,
+        shape = LocalBadgeShape.current,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = Modifier.size(size)
@@ -295,7 +296,7 @@ internal fun SplitAvatar(name: String, size: Dp = 40.dp) {
 @Composable
 private fun NewAvatar() {
     Surface(
-        shape = CircleShape,
+        shape = LocalBadgeShape.current,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.size(40.dp)
