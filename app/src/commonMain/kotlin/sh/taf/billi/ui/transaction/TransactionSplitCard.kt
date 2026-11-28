@@ -31,7 +31,10 @@ import sh.taf.billi.data.DebtEntryWithPerson
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.data.repository.DebtShare
 import sh.taf.billi.ui.components.SheetToggleCard
+import sh.taf.billi.export.splitReceipt
 import sh.taf.billi.ui.debts.split.EditSplitSheet
+import sh.taf.billi.ui.debts.split.compute
+import sh.taf.billi.ui.debts.split.rememberReceiptSharer
 import sh.taf.billi.ui.debts.split.SplitPerson
 import sh.taf.billi.ui.debts.split.SplitPlan
 import sh.taf.billi.ui.format.formatMoney
@@ -42,6 +45,7 @@ import kotlin.math.abs
 /**
  * Who a transaction is split with, and the ways to change it. With no split,
  * an expense offers "Split with others" and income "Someone paid me back".
+ * An expense's split can go out as a receipt headed [receiptTitle] and [entryDate].
  */
 @Composable
 internal fun TransactionSplitSection(
@@ -50,12 +54,18 @@ internal fun TransactionSplitSection(
     total: Double,
     isExpense: Boolean,
     currency: String,
+    receiptTitle: String,
+    entryDate: String,
     onOpenPerson: (Int) -> Unit,
     onSave: (List<DebtShare>) -> Unit,
     onRemove: () -> Unit
 ) {
     val haptics = rememberHaptics()
     var editing by remember { mutableStateOf(false) }
+    val share = rememberReceiptSharer()
+    val savedPlan = remember(split, total) {
+        SplitPlan.fromShares(total, split.map { SplitPerson(it.entry.personId, it.personName) to abs(it.entry.amount) })
+    }
 
     if (split.isEmpty()) {
         SheetToggleCard(
@@ -71,6 +81,14 @@ internal fun TransactionSplitSection(
             currency = currency,
             onOpenPerson = onOpenPerson,
             onEdit = { editing = true },
+            onShare = if (isExpense) {
+                {
+                    haptics.click()
+                    share(splitReceipt(receiptTitle, entryDate, currency, total, savedPlan, savedPlan.compute(total)))
+                }
+            } else {
+                null
+            },
             onRemove = {
                 haptics.reject()
                 onRemove()
@@ -89,9 +107,9 @@ internal fun TransactionSplitSection(
             people = people,
             total = total,
             currency = currency,
-            initialPlan = remember(split) {
-                SplitPlan.fromShares(total, split.map { SplitPerson(it.entry.personId, it.personName) to abs(it.entry.amount) })
-            },
+            initialPlan = savedPlan,
+            title = receiptTitle,
+            entryDate = entryDate,
             onDismiss = { editing = false },
             onSave = save
         )
@@ -115,6 +133,8 @@ private fun SplitCard(
     currency: String,
     onOpenPerson: (Int) -> Unit,
     onEdit: () -> Unit,
+    /** Null when the split can't go out as a receipt. */
+    onShare: (() -> Unit)?,
     onRemove: () -> Unit
 ) {
     Card(
@@ -162,6 +182,7 @@ private fun SplitCard(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
             ) {
                 TextButton(onClick = onEdit) { Text("Edit split") }
+                if (onShare != null) TextButton(onClick = onShare) { Text("Share receipt") }
                 TextButton(onClick = onRemove) {
                     Text("Remove split", color = MaterialTheme.colorScheme.error)
                 }

@@ -295,6 +295,9 @@ fun TransactionDetailScreen(
                         total = current.amount,
                         isExpense = current.type == "expense",
                         currency = currency,
+                        receiptTitle = current.merchantName?.takeIf { it.isNotBlank() }
+                            ?: Markdown.plainText(current.note).ifBlank { current.categoryName },
+                        entryDate = current.transactionDate,
                         onOpenPerson = { personId ->
                             debtsViewModel.openDebtPersonFromTransaction(personId, current.id)
                         },

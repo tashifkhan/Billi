@@ -25,12 +25,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.data.repository.DebtShare
+import sh.taf.billi.export.splitReceipt
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.theme.spacing
 
 /**
  * Splits an existing expense of [total]. [initialPlan] is the split it has now,
  * if any. [onSave] gets what each person owes, with positive amounts.
+ * [title] and [entryDate] (ISO-8601) head the receipt it can share.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +41,8 @@ fun EditSplitSheet(
     total: Double,
     currency: String,
     initialPlan: SplitPlan,
+    title: String,
+    entryDate: String,
     onDismiss: () -> Unit,
     onSave: (List<DebtShare>) -> Unit
 ) {
@@ -71,6 +75,9 @@ fun EditSplitSheet(
                 currency = currency
             )
             SplitSaveButton(outcome = outcome, onClick = { onSave(outcome.owedToMe()) })
+            ShareReceiptButton(enabled = outcome.isValid) {
+                splitReceipt(title, entryDate, currency, total, plan, outcome)
+            }
         }
     }
 }
