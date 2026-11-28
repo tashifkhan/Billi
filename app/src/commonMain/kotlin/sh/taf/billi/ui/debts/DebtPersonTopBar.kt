@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,11 +29,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import sh.taf.billi.ui.theme.spacing
 
 
-/** Back arrow, the person's name, and a menu with Rename and Delete. */
+/** Back arrow, the person's name, Share statement, and a menu with Rename and Delete. */
 @Composable
 internal fun DebtPersonTopBar(
     name: String,
     onBack: () -> Unit,
+    onShare: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -55,6 +57,9 @@ internal fun DebtPersonTopBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onShare) {
+            Icon(Icons.Rounded.IosShare, contentDescription = "Share statement with $name")
+        }
         Box {
             IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "More for $name")

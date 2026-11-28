@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.DebtEntry
+import sh.taf.billi.export.debtStatement
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
@@ -78,12 +79,17 @@ internal fun DebtPersonScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmSettle by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<DebtEntry?>(null) }
+    val shareStatement = rememberStatementSharer()
 
     Box(Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
         DebtPersonTopBar(
             name = person.name,
             onBack = onBack,
+            onShare = {
+                haptics.click()
+                shareStatement(debtStatement(person.name, currency, entries))
+            },
             onRename = { renaming = true },
             onDelete = { confirmDelete = true }
         )
