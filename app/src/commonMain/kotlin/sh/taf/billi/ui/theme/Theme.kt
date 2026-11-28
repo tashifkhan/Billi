@@ -35,7 +35,8 @@ fun BilliTheme(
 
     CompositionLocalProvider(
         LocalSpacing provides Spacing(),
-        LocalBadgeShape provides badgeShape.toShape()
+        LocalBadgeShape provides badgeShape.toShape(),
+        LocalBadgeShapeStyle provides badgeShape
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

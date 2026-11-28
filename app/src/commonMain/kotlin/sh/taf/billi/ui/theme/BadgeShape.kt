@@ -28,8 +28,9 @@ enum class BadgeShape(val id: String, val label: String) {
     Pentagon("pentagon", "Pentagon"),
     Gem("gem", "Gem");
 
+    /** The Material polygon, for drawing outside Compose (PDF receipts, widgets). */
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    private val polygon: RoundedPolygon
+    val polygon: RoundedPolygon
         get() = when (this) {
             Circle -> MaterialShapes.Circle
             Square -> MaterialShapes.Square
@@ -57,3 +58,6 @@ enum class BadgeShape(val id: String, val label: String) {
 
 /** The badge shape picked in Appearance. [BilliTheme] provides it. */
 val LocalBadgeShape = staticCompositionLocalOf<Shape> { CircleShape }
+
+/** The same pick as [LocalBadgeShape], for drawing it outside Compose. */
+val LocalBadgeShapeStyle = staticCompositionLocalOf { BadgeShape.Circle }
