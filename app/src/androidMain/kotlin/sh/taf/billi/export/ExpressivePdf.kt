@@ -21,8 +21,8 @@ import java.io.ByteArrayOutputStream
 /**
  * The drawing kit for Billi's shareable PDFs (split receipts, debt
  * statements), in the app's Material 3 Expressive look: a ginger page with
- * oversized shapes, a white sheet with a scalloped bottom edge, the cat in a
- * cookie, chips, tonal cards and segmented lists.
+ * oversized shapes, a white sheet with a scalloped bottom edge, the cat in the
+ * Appearance badge shape, chips, tonal cards and segmented lists.
  *
  * A layout runs twice: once without a canvas to measure its height, then
  * again to draw on a page exactly that tall.
@@ -94,7 +94,7 @@ internal abstract class ExpressivePdfLayout(
     private fun header() {
         val size = 46f
         canvas?.let { c ->
-            drawShape(COOKIE, RectF(left, y, left + size, y + size), fill(PRIMARY_CONTAINER))
+            drawShape(badge.polygon, RectF(left, y, left + size, y + size), fill(PRIMARY_CONTAINER))
             cat?.let {
                 // The launcher foreground has a safe-zone margin, so draw it larger than the badge.
                 val pad = size * 0.22f

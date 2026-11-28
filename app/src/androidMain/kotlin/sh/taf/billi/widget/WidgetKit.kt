@@ -25,7 +25,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
-import androidx.glance.appwidget.cornerRadius
+import androidx.glance.layout.ContentScale
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
@@ -88,7 +88,7 @@ internal abstract class BilliWidget : GlanceAppWidget() {
         // The picker follows the user's palette and shape, with made-up numbers.
         val settings = runCatching { KoinPlatform.getKoin().get<SettingsRepository>().getSettings() }.getOrNull()
         val data = demoSnapshot(BilliPalette.fromId(settings?.colorPalette))
-            .copy(badgeShape = settings?.badgeShape?.let(BadgeShape::fromId)?.takeIf { it != BadgeShape.Circle } ?: BadgeShape.Cookie9)
+            .copy(badgeShape = BadgeShape.fromId(settings?.badgeShape))
         provideContent { Themed(context, data) { Content(data, hidden = false) } }
     }
 
@@ -107,7 +107,7 @@ internal abstract class BilliWidget : GlanceAppWidget() {
 }
 
 /** The badge shape picked in Appearance, for this widget's badges. */
-internal val LocalWidgetShape = staticCompositionLocalOf { BadgeShape.Cookie9 }
+internal val LocalWidgetShape = staticCompositionLocalOf { BadgeShape.Circle }
 
 // ── Size classes ──────────────────────────────────────────────────────────
 
@@ -148,12 +148,34 @@ internal fun WidgetRoot(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(LocalWidgetTones.current.container)
-            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+            .rounded(LocalWidgetTones.current.container, ROOT)
             .then(if (onClick != null) GlanceModifier.clickable(onClick) else GlanceModifier)
             .padding(padding),
         contentAlignment = Alignment.TopStart
     ) { content() }
+}
+
+/** The widget body's radius: the launcher's own on Android 12+, 24dp before. */
+internal val ROOT = (-1).dp
+
+/** Fully round ends, whatever the height. */
+internal val PILL = 999.dp
+
+/**
+ * A [color] fill with rounded corners. Drawn as a tinted shape drawable, not
+ * clipped with cornerRadius, so the corners are round on every Android
+ * version and in rendered previews too.
+ */
+internal fun GlanceModifier.rounded(color: ColorProvider, radius: Dp): GlanceModifier {
+    val drawable = when {
+        radius == ROOT -> R.drawable.widget_round_root
+        radius >= PILL -> R.drawable.widget_round_pill
+        radius <= 15.dp -> R.drawable.widget_round_14
+        radius <= 17.dp -> R.drawable.widget_round_16
+        radius <= 19.dp -> R.drawable.widget_round_18
+        else -> R.drawable.widget_round_20
+    }
+    return background(ImageProvider(drawable), ContentScale.FillBounds, ColorFilter.tint(color))
 }
 
 /** A tonal card inside a widget. Inner corners are the outer radius minus the padding. */
@@ -168,8 +190,7 @@ internal fun Tile(
 ) {
     Box(
         modifier = modifier
-            .background(color)
-            .cornerRadius(radius)
+            .rounded(color, radius)
             .then(if (onClick != null) GlanceModifier.clickable(onClick) else GlanceModifier)
             .padding(padding)
     ) { content() }
@@ -208,8 +229,7 @@ internal fun EyeButton(hidden: Boolean, size: Dp = 28.dp) {
     Box(
         modifier = GlanceModifier
             .size(size)
-            .background(LocalWidgetTones.current.highest)
-            .cornerRadius(size / 2)
+            .rounded(LocalWidgetTones.current.highest, PILL)
             .clickable(actionRunCallback<ToggleHiddenAction>()),
         contentAlignment = Alignment.Center
     ) {
@@ -328,8 +348,7 @@ internal fun Label(
 internal fun Chip(text: String, container: ColorProvider, content: ColorProvider, iconRes: Int? = null) {
     Row(
         modifier = GlanceModifier
-            .background(container)
-            .cornerRadius(12.dp)
+            .rounded(container, PILL)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -355,15 +374,14 @@ internal fun Bar(
 ) {
     val f = fraction.coerceIn(0f, 1f)
     Box(
-        modifier = GlanceModifier.width(width).height(height).background(track).cornerRadius(height / 2)
+        modifier = GlanceModifier.width(width).height(height).rounded(track, PILL)
     ) {
         if (f > 0f) {
             Box(
                 modifier = GlanceModifier
                     .width((width * f).coerceAtLeast(height))
                     .height(height)
-                    .background(if (fraction > 1f) overColor else color)
-                    .cornerRadius(height / 2)
+                    .rounded(if (fraction > 1f) overColor else color, PILL)
             ) {}
         }
     }

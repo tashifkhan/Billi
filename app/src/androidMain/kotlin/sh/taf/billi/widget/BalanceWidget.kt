@@ -7,7 +7,6 @@ import androidx.glance.GlanceModifier
 import androidx.glance.layout.size
 import androidx.glance.layout.height
 import androidx.glance.background
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.LocalSize
 import androidx.glance.ImageProvider
 import androidx.glance.Image
@@ -92,7 +91,7 @@ private fun SquareBalance(data: WidgetSnapshot, hidden: Boolean) {
 @Composable
 private fun FlowPill(icon: Int?, amount: String, hidden: Boolean, container: ColorProvider, content: ColorProvider, modifier: GlanceModifier) {
     Row(
-        modifier = modifier.height(34.dp).background(container).cornerRadius(17.dp).padding(horizontal = if (icon == null) 4.dp else 10.dp),
+        modifier = modifier.height(34.dp).rounded(container, PILL).padding(horizontal = if (icon == null) 4.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = if (icon == null) Alignment.CenterHorizontally else Alignment.Start
     ) {

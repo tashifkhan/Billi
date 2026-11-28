@@ -180,7 +180,7 @@ internal fun demoSnapshot(palette: BilliPalette = BilliPalette.Billi): WidgetSna
     return WidgetSnapshot(
         currency = "₹",
         palette = palette,
-        badgeShape = BadgeShape.Cookie9,
+        badgeShape = BadgeShape.Circle,
         hideBalancesByDefault = false,
         aiEnabled = true,
         monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(Date()),

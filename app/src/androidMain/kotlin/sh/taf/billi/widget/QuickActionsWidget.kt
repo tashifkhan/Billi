@@ -14,7 +14,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -30,11 +29,11 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import sh.taf.billi.R
-import sh.taf.billi.ui.theme.BadgeShape
 
 /**
- * Add a transaction in one tap. At 1x1 it's a single cookie button; wider,
- * an "Add" pill with shortcuts in expressive shapes beside or under it.
+ * Add a transaction in one tap. At 1x1 it's a single round button; wider,
+ * an "Add" pill with shortcuts beside or under it. Buttons take the
+ * Appearance shape.
  */
 internal class QuickActionsWidget : BilliWidget() {
     override val sizes = setOf(SIZE_1x1, SIZE_2x1, SIZE_4x1, SIZE_2x2, SIZE_4x2)
@@ -70,7 +69,7 @@ internal class QuickActionsWidget : BilliWidget() {
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    ShapeIcon(s.icon, if (isTall) 48.dp else 40.dp, s.shapeColor(), s.iconColor(), shape = s.shape, description = s.label)
+                                    ShapeIcon(s.icon, if (isTall) 48.dp else 40.dp, s.shapeColor(), s.iconColor(), description = s.label)
                                     if (androidx.glance.LocalSize.current.height >= 150.dp) {
                                         Gap(6.dp)
                                         Label(s.short, GlanceTheme.colors.onSurfaceVariant, 11.sp)
@@ -85,7 +84,7 @@ internal class QuickActionsWidget : BilliWidget() {
     }
 }
 
-/** The 1x1: a big primary cookie with a plus, no container behind it. */
+/** The 1x1: a big primary button in the Appearance shape, no container behind it. */
 @Composable
 private fun OneByOne() {
     Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -94,7 +93,6 @@ private fun OneByOne() {
             56.dp,
             GlanceTheme.colors.primary,
             GlanceTheme.colors.onPrimary,
-            shape = BadgeShape.Cookie9,
             description = "Add transaction",
             onClick = open(WidgetDeepLink.DEST_ADD_TRANSACTION)
         )
@@ -106,8 +104,7 @@ private fun AddPill(modifier: GlanceModifier) {
     Row(
         modifier = modifier
             .height(48.dp)
-            .background(GlanceTheme.colors.primary)
-            .cornerRadius(24.dp)
+            .rounded(GlanceTheme.colors.primary, PILL)
             .clickable(open(WidgetDeepLink.DEST_ADD_TRANSACTION))
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +120,6 @@ private class ShortcutSpec(
     val icon: Int,
     val label: String,
     val action: Action,
-    val shape: BadgeShape,
     val tone: Int,
     /** Under the icon on tall tiles. */
     val short: String
@@ -148,20 +144,19 @@ private class ShortcutSpec(
 private fun Shortcuts(data: WidgetSnapshot): List<ShortcutSpec> {
     val context = LocalContext.current
     return buildList {
-        if (data.aiEnabled) add(ShortcutSpec(R.drawable.ic_widget_ai, "Add with AI", open(WidgetDeepLink.DEST_ADD_WITH_AI), BadgeShape.Sunny, 0, "AI"))
+        if (data.aiEnabled) add(ShortcutSpec(R.drawable.ic_widget_ai, "Add with AI", open(WidgetDeepLink.DEST_ADD_WITH_AI), 0, "AI"))
         add(
             ShortcutSpec(
                 R.drawable.ic_widget_sync,
                 "Rescan bank SMS",
                 // Without the permission, the button opens SMS setup rather than doing nothing.
                 if (smsGranted(context)) actionRunCallback<RescanSmsAction>() else open(WidgetDeepLink.DEST_SMS_SETUP),
-                BadgeShape.Clover,
                 1,
                 "SMS"
             )
         )
-        add(ShortcutSpec(R.drawable.ic_widget_chart, "Analytics", open(WidgetDeepLink.DEST_ANALYTICS), BadgeShape.Cookie4, 2, "Analytics"))
-        add(ShortcutSpec(R.drawable.ic_widget_accounts, "Accounts", open(WidgetDeepLink.DEST_ACCOUNTS), BadgeShape.Flower, 1, "Accounts"))
+        add(ShortcutSpec(R.drawable.ic_widget_chart, "Analytics", open(WidgetDeepLink.DEST_ANALYTICS), 2, "Analytics"))
+        add(ShortcutSpec(R.drawable.ic_widget_accounts, "Accounts", open(WidgetDeepLink.DEST_ACCOUNTS), 1, "Accounts"))
     }
 }
 
@@ -175,7 +170,7 @@ private fun Shortcuts(data: WidgetSnapshot, size: androidx.compose.ui.unit.Dp, c
 
 @Composable
 private fun Shortcut(spec: ShortcutSpec, size: androidx.compose.ui.unit.Dp) {
-    ShapeIcon(spec.icon, size, spec.shapeColor(), spec.iconColor(), shape = spec.shape, description = spec.label, onClick = spec.action)
+    ShapeIcon(spec.icon, size, spec.shapeColor(), spec.iconColor(), description = spec.label, onClick = spec.action)
 }
 
 class QuickActionsWidgetReceiver : GlanceAppWidgetReceiver() {
