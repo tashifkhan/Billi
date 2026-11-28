@@ -173,7 +173,7 @@
             android:resource="@xml/app_function_app_metadata"
             tools:targetApi="36" />
 
-        <!-- Home screen widgets (Glance) -->
+        <!-- Home screen widgets (Glance), registered in widget/BilliWidgets.kt -->
         <receiver
             android:name=".widget.BalanceWidgetReceiver"
             android:exported="false"
@@ -184,6 +184,78 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/balance_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SpendingWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_spending">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/spending_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BudgetsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_budgets">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/budgets_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CategoriesWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_categories">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/categories_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DebtsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_debts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/debts_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RecentWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_recent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/recent_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CardsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_cards">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/cards_widget_info" />
         </receiver>
 
         <receiver

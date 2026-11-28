@@ -128,6 +128,7 @@ fun AppShell(
             AppDestinations.AI_SETTINGS -> state.open(FullScreen.AI)
             AppDestinations.BACKUP -> state.open(FullScreen.BACKUP)
             AppDestinations.ACCOUNTS -> viewModel.selectTab(AppTab.ACCOUNTS)
+            AppDestinations.DEBTS -> viewModel.selectTab(AppTab.DEBTS)
             AppDestinations.HOME -> viewModel.selectTab(AppTab.HOME)
         }
         if (widgetDestination != null) viewModel.consumeWidgetDestination()
