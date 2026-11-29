@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.data.repository.DebtShare
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.debts.split.SplitEditor
 import sh.taf.billi.ui.debts.split.SplitPlan
 import sh.taf.billi.ui.debts.split.SplitCaption
@@ -119,7 +119,7 @@ internal fun AddTransactionSplitSection(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Rounded.Handshake,
+                        DebtIcon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)

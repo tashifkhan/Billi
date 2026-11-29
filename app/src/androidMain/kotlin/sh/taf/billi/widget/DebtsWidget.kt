@@ -61,7 +61,7 @@ private fun TallDebts(data: WidgetSnapshot, hidden: Boolean) {
         return
     }
     Stack {
-        WidgetHeader(R.drawable.ic_widget_people, "Debts", hidden)
+        WidgetHeader(R.drawable.ic_widget_debts, "Debts", hidden)
         Gap(8.dp)
         val tiles = GlanceModifier.fillMaxWidth().then(if (isTall) GlanceModifier.height(72.dp) else GlanceModifier.defaultWeight())
         if (isWide) {

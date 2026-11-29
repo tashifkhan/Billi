@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -24,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import sh.taf.billi.data.DebtPersonBalance
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.theme.spacing
 
 /** A person to tie a transaction to: someone already in Debts, or a new name. */
@@ -66,7 +66,7 @@ fun PersonLinkFields(
                         onClick = { onSelectPerson(person.id) },
                         label = { Text(person.name) },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Handshake, contentDescription = null)
+                            Icon(DebtIcon, contentDescription = null)
                         }
                     )
                 }
@@ -142,7 +142,7 @@ fun PersonLinkDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.Handshake, contentDescription = null) },
+        icon = { Icon(DebtIcon, contentDescription = null) },
         title = { Text(personLinkTitle(isExpense)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {

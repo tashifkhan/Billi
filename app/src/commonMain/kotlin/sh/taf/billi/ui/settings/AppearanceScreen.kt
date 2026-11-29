@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.settings
 
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -66,7 +66,7 @@ fun AppearanceScreen(
             )
             Spacer(Modifier.height(MaterialTheme.spacing.smaller))
             AppearanceToggleCard(
-                icon = Icons.Rounded.Handshake,
+                icon = DebtIcon,
                 title = "Debts on Home",
                 subtitle = "Summary of what you owe and what's owed to you",
                 checked = current.showDebts,

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.DebtEntryWithPerson
 import sh.taf.billi.data.DebtPersonBalance
 import sh.taf.billi.data.repository.DebtShare
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.components.SheetToggleCard
 import sh.taf.billi.export.splitReceipt
 import sh.taf.billi.ui.debts.split.EditSplitSheet
@@ -69,7 +69,7 @@ internal fun TransactionSplitSection(
 
     if (split.isEmpty()) {
         SheetToggleCard(
-            icon = Icons.Rounded.Handshake,
+            icon = DebtIcon,
             title = personLinkTitle(isExpense),
             subtitle = personLinkSubtitle(isExpense),
             checked = false,
@@ -158,7 +158,7 @@ private fun SplitCard(
                         .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Handshake, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(DebtIcon, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(MaterialTheme.spacing.small))
                     Text(
                         text = if (amount >= 0) "${row.personName} owes" else "${row.personName} paid back",

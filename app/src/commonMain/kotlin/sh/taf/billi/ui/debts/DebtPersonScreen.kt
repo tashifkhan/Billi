@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import sh.taf.billi.data.DebtEntry
 import sh.taf.billi.export.debtStatement
 import sh.taf.billi.data.DebtPersonBalance
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
@@ -276,7 +276,7 @@ private fun DebtActionsToolbar(
             floatingActionButton = {
                 TooltipFab(label = "Settle up") {
                     FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onSettle) {
-                        Icon(Icons.Rounded.Handshake, contentDescription = "Settle up")
+                        Icon(DebtIcon, contentDescription = "Settle up")
                     }
                 }
             },

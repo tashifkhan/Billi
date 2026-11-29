@@ -1,0 +1,7 @@
+<!-- Two stacked coins. Same path as DebtIcon in commonMain. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@android:color/white"
+        android:pathData="M13.52,5.16A7,7 0,1 1,13.52 18.84A8.2,8.2 0,0 0,13.52 5.16ZM2,12A7,7 0,1 1,16 12A7,7 0,1 1,2 12Z"/>
+</vector>

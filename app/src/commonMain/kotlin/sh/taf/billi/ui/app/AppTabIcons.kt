@@ -4,11 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DonutLarge
-import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.ui.graphics.vector.ImageVector
 import sh.taf.billi.core.AppTab
+import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.components.TabMotion
 
 internal val AppTab.icon: ImageVector
@@ -17,7 +17,7 @@ internal val AppTab.icon: ImageVector
         AppTab.ANALYTICS -> Icons.Rounded.BarChart
         AppTab.BUDGETS -> Icons.Rounded.DonutLarge
         AppTab.ACCOUNTS -> Icons.Rounded.AccountBalance
-        AppTab.DEBTS -> Icons.Rounded.Handshake
+        AppTab.DEBTS -> DebtIcon
         AppTab.MORE -> Icons.Rounded.MoreHoriz
     }
 
