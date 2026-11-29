@@ -2,6 +2,10 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.0.5
+
+- Debts now uses a stacked-coins icon in the app and on the Android home screen widget.
+
 ## 2.0.4
 
 ### Home screen widgets
