@@ -185,7 +185,8 @@ class StatementExtractionService(
                   "currency": "INR",
                   "reference": "optional ref",
                   "rawLine": "optional original line",
-                  "category": "optional category guess"
+                  "category": "optional category guess",
+                  "recurring": false
                 }
               ]
             }
@@ -204,6 +205,10 @@ class StatementExtractionService(
               interest summaries, page headers/footers, "brought forward" lines.
             - A single transaction may span multiple lines of text — join them into one entry.
             - If unsure of type, use "expense".
+            - Set recurring to true when the same merchant is charged a similar amount on a
+              repeating gap in this statement: about weekly, monthly, quarterly or yearly
+              (Netflix, a phone bill, a gym, a SIP). A merchant that appears once is false.
+              Salary, refunds and transfers to people are false.
             - Do not invent, merge, or drop transactions; every real row in the text appears
               exactly once.
         """.trimIndent()

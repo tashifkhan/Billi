@@ -67,7 +67,8 @@ class StatementImportViewModel(
     private val ladderRunner: AiLadderRunner,
     private val statementImport: StatementImportUseCase,
     private val snackbarManager: SnackbarManager,
-    private val appLockGuard: AppLockGuard
+    private val appLockGuard: AppLockGuard,
+    private val subscriptionRepository: sh.taf.billi.data.repository.SubscriptionRepository
 ) : ViewModel() {
 
     /** The first model that would run, or not ready when no rung has a key. */
@@ -168,6 +169,23 @@ class StatementImportViewModel(
      * captured earlier from SMS).
      */
     private suspend fun enrich(rows: List<ExtractedTransaction>): List<ExtractedTransaction> =
+        markRecurring(enrichEach(rows))
+
+    /** Notes rows the subscription detector sees as repeating charges. A hint only. */
+    private suspend fun markRecurring(rows: List<ExtractedTransaction>): List<ExtractedTransaction> {
+        val hints = runCatching {
+            subscriptionRepository.recurringHints(
+                rows.map {
+                    sh.taf.billi.data.repository.SubscriptionRepository.StatementRow(
+                        it.date, it.amount, it.type, it.merchant, it.currency, it.categoryName, it.recurring
+                    )
+                }
+            )
+        }.getOrDefault(emptyMap())
+        return rows.mapIndexed { i, row -> hints[i]?.let { row.copy(recurringNote = it) } ?: row }
+    }
+
+    private suspend fun enrichEach(rows: List<ExtractedTransaction>): List<ExtractedTransaction> =
         rows.map { extracted ->
             // The user's merchant renames first, so the preview shows the name that gets saved.
             val row = extracted.copy(merchant = categoriesRepository.displayNameFor(extracted.merchant))
