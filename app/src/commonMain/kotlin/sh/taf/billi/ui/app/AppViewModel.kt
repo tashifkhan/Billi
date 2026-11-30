@@ -16,6 +16,7 @@ import sh.taf.billi.data.Settings
 import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.BudgetRepository
 import sh.taf.billi.data.repository.DebtRepository
+import sh.taf.billi.data.repository.InvestmentRepository
 import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.data.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,7 @@ class AppViewModel(
     settingsRepository: SettingsRepository,
     debtRepository: DebtRepository,
     budgetRepository: BudgetRepository,
+    private val investmentRepository: InvestmentRepository,
     private val navigator: AppNavigator,
     private val privacySession: PrivacySession,
     private val lockGuard: AppLockGuard,
@@ -120,6 +122,14 @@ class AppViewModel(
      */
     fun onReturnToForeground() {
         if (lockGuard.onReturnToForeground()) lockApp()
+        catchUpSips()
+    }
+
+    /** Writes SIP installments that came due while the app was closed, and links them to their debits. */
+    private fun catchUpSips() {
+        viewModelScope.launch {
+            runCatching { investmentRepository.catchUpSips() }
+        }
     }
 
     init {
@@ -136,6 +146,7 @@ class AppViewModel(
         viewModelScope.launch {
             transactionRepository.processRecurringTransactions()
         }
+        catchUpSips()
         // Keep home screen widgets in step with in-app edits. Account rows carry
         // the running balance, so they cover transaction changes too. Debts,
         // budgets and the settings widgets draw with (palette, badge shape,

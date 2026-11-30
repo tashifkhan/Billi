@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.settings
 
+import androidx.compose.material.icons.rounded.Subscriptions
+
 import sh.taf.billi.ui.components.DebtIcon
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import org.koin.compose.viewmodel.koinViewModel
@@ -73,6 +75,28 @@ fun AppearanceScreen(
                 onCheckedChange = { checked ->
                     haptics.toggle(on = checked)
                     viewModel.editSettings { it.copy(showDebts = checked) }
+                }
+            )
+            Spacer(Modifier.height(MaterialTheme.spacing.smaller))
+            AppearanceToggleCard(
+                icon = sh.taf.billi.ui.investments.InvestmentsIcon,
+                title = "Investments on Home",
+                subtitle = "What your holdings are worth and the next SIP",
+                checked = current.showInvestments,
+                onCheckedChange = { checked ->
+                    haptics.toggle(on = checked)
+                    viewModel.editSettings { it.copy(showInvestments = checked) }
+                }
+            )
+            Spacer(Modifier.height(MaterialTheme.spacing.smaller))
+            AppearanceToggleCard(
+                icon = androidx.compose.material.icons.Icons.Rounded.Subscriptions,
+                title = "Subscriptions on Home",
+                subtitle = "Your monthly total and what renews next",
+                checked = current.showSubscriptions,
+                onCheckedChange = { checked ->
+                    haptics.toggle(on = checked)
+                    viewModel.editSettings { it.copy(showSubscriptions = checked) }
                 }
             )
             Spacer(Modifier.height(MaterialTheme.spacing.small))

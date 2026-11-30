@@ -46,10 +46,18 @@ fun LineChart(
     nameA: String = "A",
     nameB: String = "B",
     formatValue: (Double) -> String = { formatFixed(it, 0) },
-    tooltipLabel: (Int) -> String = { labels.getOrElse(it) { "" } }
+    tooltipLabel: (Int) -> String = { labels.getOrElse(it) { "" } },
+    /**
+     * Where the y-axis starts. Zero by default; a chart of values that never
+     * get near zero (a portfolio) passes something under its lowest point so
+     * the difference between the lines shows.
+     */
+    floor: Double = 0.0
 ) {
     if (labels.isEmpty()) return
-    val maxValue = (seriesA + seriesB).filterNotNull().maxOrNull()?.takeIf { it > 0 } ?: return
+    val top0 = (seriesA + seriesB).filterNotNull().maxOrNull()?.takeIf { it > floor } ?: return
+    // Everything below the floor is cut away, so measure heights from it.
+    val maxValue = top0 - floor
     var selected by remember(labels, seriesA, seriesB) { mutableStateOf<Int?>(null) }
     val haptics = rememberHaptics()
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
@@ -64,7 +72,7 @@ fun LineChart(
             val bottom = chartSize.height - 4f * density
             val step = if (labels.size > 1) chartSize.width / (labels.size - 1f) else 0f
             val highest = listOfNotNull(seriesA.getOrNull(index), seriesB.getOrNull(index)).maxOrNull()
-            val y = highest?.let { bottom - (it / maxValue).toFloat() * (bottom - top) } ?: bottom
+            val y = highest?.let { bottom - ((it - floor) / maxValue).toFloat() * (bottom - top) } ?: bottom
             Offset(index * step, y)
         }
         val tooltip: (@Composable () -> Unit)? = selected?.let { index ->
@@ -113,7 +121,7 @@ fun LineChart(
                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
             }
             val step = if (labels.size > 1) size.width / (labels.size - 1) else 0f
-            fun point(i: Int, v: Double) = Offset(i * step, bottom - (v / maxValue).toFloat() * height)
+            fun point(i: Int, v: Double) = Offset(i * step, bottom - ((v - floor) / maxValue).toFloat().coerceAtLeast(0f) * height)
 
             fun drawSeries(values: List<Double?>, color: Color, fill: Boolean, dashed: Boolean) {
                 val pts = values.mapIndexedNotNull { i, v -> v?.let { point(i, it) } }

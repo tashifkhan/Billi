@@ -9,6 +9,8 @@ enum class AppTab(val id: String, val label: String) {
     BUDGETS("budgets", "Budgets"),
     ACCOUNTS("accounts", "Accounts"),
     DEBTS("debts", "Debts"),
+    SUBSCRIPTIONS("subscriptions", "Subscriptions"),
+    INVESTMENTS("investments", "Investments"),
     MORE("more", "More");
 
     companion object {

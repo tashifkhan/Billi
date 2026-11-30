@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.home
 
+import sh.taf.billi.ui.components.BilliMascot
 import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.platform.PlatformBackHandler
 
@@ -186,7 +187,7 @@ fun RecordsScreen(viewModel: HomeViewModel = koinViewModel()) {
                         item {
                             EmptyState(
                                 title = if (isFiltering) "No matches" else "No transactions yet",
-                                mood = if (isFiltering) BilliMood.Curious else BilliMood.Sleepy,
+                                mood = if (isFiltering) BilliMood.Searching else BilliMood.Sleepy,
                                 subtitle = if (isFiltering) {
                                     "Try a different search or clear filters"
                                 } else {
@@ -327,6 +328,8 @@ private fun HomeOverview(viewModel: HomeViewModel) {
     val summary by viewModel.homeSummary.collectAsState()
     val accounts by viewModel.accounts.collectAsState()
     val debtPeople by viewModel.debtPeople.collectAsState()
+    val portfolio by viewModel.portfolio.collectAsState()
+    val subscriptions by viewModel.subscriptions.collectAsState()
     val balancesHidden by viewModel.balancesHidden.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val showCreditCards = settings?.showCreditCards != false
@@ -372,6 +375,29 @@ private fun HomeOverview(viewModel: HomeViewModel) {
                 onOpen = {
                     haptics.click()
                     viewModel.selectTab(AppTab.DEBTS)
+                }
+            )
+        }
+        if (settings?.showInvestments != false && portfolio.holdings.any { !it.investment.closed }) {
+            InvestmentsPanel(
+                portfolio = portfolio,
+                currency = summary.currency,
+                balancesHidden = balancesHidden,
+                today = sh.taf.billi.data.repository.InvestmentRepository.today(),
+                onOpen = {
+                    haptics.click()
+                    viewModel.selectTab(AppTab.INVESTMENTS)
+                }
+            )
+        }
+        if (settings?.showSubscriptions != false && (subscriptions.active.isNotEmpty() || subscriptions.suggested.isNotEmpty())) {
+            SubscriptionsPanel(
+                state = subscriptions,
+                currency = summary.currency,
+                balancesHidden = balancesHidden,
+                onOpen = {
+                    haptics.click()
+                    viewModel.selectTab(AppTab.SUBSCRIPTIONS)
                 }
             )
         }

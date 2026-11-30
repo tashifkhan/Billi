@@ -46,6 +46,8 @@ fun MoreScreensSection(
                     AppTab.BUDGETS -> "Monthly limits per category"
                     AppTab.ACCOUNTS -> "Banks, cards, cash and wallets"
                     AppTab.DEBTS -> "Who owes you, and whom you owe"
+                    AppTab.SUBSCRIPTIONS -> "Charges that come back every month or year"
+                    AppTab.INVESTMENTS -> "Mutual funds, stocks, PF, bonds, crypto and SIPs"
                     else -> null
                 },
                 icon = tab.icon,

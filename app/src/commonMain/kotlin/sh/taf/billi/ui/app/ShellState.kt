@@ -23,7 +23,7 @@ enum class FullScreen(val title: String) {
 }
 
 /** The bottom sheets the FAB and widgets open over the tabs. */
-enum class AddSheet { TRANSACTION, BUDGET, ACCOUNT, DEBT_PERSON }
+enum class AddSheet { TRANSACTION, BUDGET, ACCOUNT, DEBT_PERSON, INVESTMENT }
 
 /**
  * Which full-screen destinations and sheets are open. Each is a separate flag,
