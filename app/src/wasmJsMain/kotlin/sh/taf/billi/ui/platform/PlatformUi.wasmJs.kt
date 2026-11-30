@@ -31,3 +31,9 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
 
 @Composable
 actual fun dynamicAccentColor(): androidx.compose.ui.graphics.Color? = null
+
+private fun prefersReducedMotion(): Boolean =
+    js("window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches")
+
+@androidx.compose.runtime.Composable
+actual fun rememberReduceMotion(): Boolean = androidx.compose.runtime.remember { prefersReducedMotion() }

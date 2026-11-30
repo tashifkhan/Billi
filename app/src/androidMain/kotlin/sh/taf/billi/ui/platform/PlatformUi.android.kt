@@ -60,3 +60,15 @@ actual fun dynamicAccentColor(): androidx.compose.ui.graphics.Color? =
     } else {
         null
     }
+
+@androidx.compose.runtime.Composable
+actual fun rememberReduceMotion(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(context) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) == 0f
+    }
+}

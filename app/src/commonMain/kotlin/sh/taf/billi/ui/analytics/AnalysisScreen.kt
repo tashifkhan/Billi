@@ -99,7 +99,7 @@ fun AnalysisScreen(viewModel: AnalyticsViewModel = koinViewModel()) {
                 ) {
                     EmptyState(
                         title = "No analytics yet",
-                        mood = BilliMood.Thinking,
+                        mood = BilliMood.Growing,
                         subtitle = "Add a few transactions to see spending insights"
                     )
                 }

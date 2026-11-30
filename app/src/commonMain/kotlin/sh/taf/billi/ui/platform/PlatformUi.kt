@@ -30,3 +30,11 @@ val thisDevice: String get() = if (isWebPlatform) "this browser" else "this phon
 
 /** The same place with its preposition: "in this browser", "on this phone". */
 val onThisDevice: String get() = if (isWebPlatform) "in this browser" else "on this phone"
+
+/**
+ * True when the person asked the system for less motion: Android's "Remove
+ * animations" (animator duration scale 0), or the browser's
+ * prefers-reduced-motion. Looping decoration like the mascot stands still then.
+ */
+@androidx.compose.runtime.Composable
+expect fun rememberReduceMotion(): Boolean

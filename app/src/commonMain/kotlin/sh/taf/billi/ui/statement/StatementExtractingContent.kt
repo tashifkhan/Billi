@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.statement
 
+import sh.taf.billi.ui.components.BilliMascot
+import androidx.compose.ui.unit.dp
+import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.platform.isWebPlatform
 
 import androidx.compose.foundation.layout.Arrangement
@@ -37,8 +40,7 @@ internal fun StatementExtractingContent(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // M3 loading indicator — preferred replacement for indeterminate circular progress.
-        LoadingIndicator()
+        BilliMascot(mood = BilliMood.Thinking, size = 120.dp, animate = true)
         Spacer(Modifier.height(MaterialTheme.spacing.medium))
         Text(
             "Extracting transactions…",

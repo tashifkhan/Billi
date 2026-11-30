@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.budgets
 
+import sh.taf.billi.ui.components.BilliMascot
 import sh.taf.billi.ui.components.BilliMood
 import androidx.compose.foundation.layout.Arrangement
 import org.koin.compose.viewmodel.koinViewModel
@@ -58,7 +59,7 @@ fun BudgetsScreen(viewModel: BudgetsViewModel = koinViewModel()) {
             ) {
                 EmptyState(
                     title = "No budgets yet",
-                    mood = BilliMood.Curious,
+                    mood = BilliMood.Adding,
                     subtitle = "Set monthly limits to stay on track"
                 )
             }
