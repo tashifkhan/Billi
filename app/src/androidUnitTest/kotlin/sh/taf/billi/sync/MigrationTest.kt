@@ -50,9 +50,12 @@ class MigrationTest {
         )
         // No DROP COLUMN before SQLite 3.35, so recreate each (still empty) table
         // from its own CREATE statement minus the version 10 columns.
-        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts|badgeShape)`(?:[^,)']|'[^']*')*""")
+        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts|badgeShape|showInvestments|showSubscriptions)`(?:[^,)']|'[^']*')*""")
         // Tables added after 9 didn't exist yet.
-        val laterTables = setOf("debt_people", "debt_entries", "merchant_renames")
+        val laterTables = setOf(
+            "debt_people", "debt_entries", "merchant_renames",
+            "investments", "investment_entries", "investment_sips", "investment_values", "subscription_overrides"
+        )
         laterTables.forEach { raw.execSQL("DROP TABLE `$it`") }
         for (table in SyncSchema.TABLE_NAMES.filterNot { it in laterTables }) {
             val create = raw.rawQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(table))
@@ -134,6 +137,10 @@ class MigrationTest {
         db.exec("INSERT INTO debt_people (name, createdAt) VALUES ('Radhika', 'c')")
         assertEquals("person:radhika", syncId("SELECT syncId FROM debt_people"))
         db.exec("DELETE FROM debt_people")
+        // 19 to 20: empty, synced investments.
+        db.exec("INSERT INTO investments (name, kind, note, createdAt) VALUES ('PPFAS Flexi Cap', 'mutual_fund', '', 'c')")
+        assertEquals(1L, db.long("SELECT COUNT(*) FROM investments WHERE syncId IS NOT NULL"))
+        db.exec("DELETE FROM investments")
         db.sql { SyncEngine.clearAllOutbox(it) }
         db.exec("DELETE FROM sync_tombstones")
         assertEquals(0L, db.long("SELECT COUNT(*) FROM transactions WHERE syncId IS NULL"))
@@ -245,7 +252,7 @@ class MigrationTest {
         ).use { raw ->
             val create = raw.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'settings'", null)
                 .use { it.moveToFirst(); it.getString(0) }
-            val addedColumns = Regex(""",\s*`(showCreditCards|showDebts|badgeShape)`(?:[^,)']|'[^']*')*""")
+            val addedColumns = Regex(""",\s*`(showCreditCards|showDebts|badgeShape|showInvestments|showSubscriptions)`(?:[^,)']|'[^']*')*""")
             raw.execSQL("DROP TABLE settings")
             raw.execSQL(create.replace(addedColumns, ""))
             raw.execSQL("CREATE UNIQUE INDEX index_settings_syncId ON settings (syncId)")

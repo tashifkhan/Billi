@@ -40,6 +40,11 @@ object BackupArchive {
         "merchant_renames",
         "debt_people",
         "debt_entries",
+        "investments",
+        "investment_entries",
+        "investment_sips",
+        "investment_values",
+        "subscription_overrides",
         SyncSchema.TOMBSTONES
     )
 

@@ -225,6 +225,10 @@ data class Settings(
     @ColumnInfo(defaultValue = "1") val showDebts: Boolean = true,
     /** Shape of every icon and initial badge. A BadgeShape id. */
     @ColumnInfo(defaultValue = "'circle'") val badgeShape: String = "circle",
+    /** Home shows the investments card when there is a holding. */
+    @ColumnInfo(defaultValue = "1") val showInvestments: Boolean = true,
+    /** Home shows the subscriptions card when there is a confirmed or suggested one. */
+    @ColumnInfo(defaultValue = "1") val showSubscriptions: Boolean = true,
     /** Sync covers only [currency]; see SyncSchema. Set by the sync triggers. */
     val syncId: String? = null,
     @ColumnInfo(defaultValue = "0") val syncStamp: Long = 0

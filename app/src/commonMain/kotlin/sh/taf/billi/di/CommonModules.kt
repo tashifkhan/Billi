@@ -9,6 +9,8 @@ import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.BudgetRepository
 import sh.taf.billi.data.repository.CategoryRepository
 import sh.taf.billi.data.repository.DebtRepository
+import sh.taf.billi.data.repository.InvestmentRepository
+import sh.taf.billi.data.repository.SubscriptionRepository
 import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.data.repository.SmsInboxRepository
 import sh.taf.billi.data.repository.TransactionRepository
@@ -22,6 +24,8 @@ import sh.taf.billi.ui.app.AppViewModel
 import sh.taf.billi.ui.backup.BackupViewModel
 import sh.taf.billi.ui.budgets.BudgetsViewModel
 import sh.taf.billi.ui.debts.DebtsViewModel
+import sh.taf.billi.ui.investments.InvestmentsViewModel
+import sh.taf.billi.ui.subscriptions.SubscriptionsViewModel
 import sh.taf.billi.ui.home.HomeViewModel
 import sh.taf.billi.ui.onboarding.OnboardingViewModel
 import sh.taf.billi.ui.categories.CategoriesViewModel
@@ -61,6 +65,8 @@ val daoModule = module {
     single { get<AppDatabase>().merchantMappingDao() }
     single { get<AppDatabase>().merchantRenameDao() }
     single { get<AppDatabase>().debtDao() }
+    single { get<AppDatabase>().investmentDao() }
+    single { get<AppDatabase>().subscriptionDao() }
 }
 
 /** Repositories and app-wide state, the same on every platform. */
@@ -74,6 +80,8 @@ val coreModule = module {
     singleOf(::BudgetRepository)
     singleOf(::CategoryRepository)
     singleOf(::DebtRepository)
+    singleOf(::InvestmentRepository)
+    singleOf(::SubscriptionRepository)
     singleOf(::SettingsRepository)
     singleOf(::SmsInboxRepository)
     singleOf(::TransactionRepository)
@@ -105,6 +113,8 @@ val viewModelModule = module {
     viewModelOf(::BudgetsViewModel)
     viewModelOf(::AccountsViewModel)
     viewModelOf(::DebtsViewModel)
+    viewModelOf(::InvestmentsViewModel)
+    viewModelOf(::SubscriptionsViewModel)
     viewModelOf(::TransactionViewModel)
     viewModelOf(::AiAddViewModel)
     viewModelOf(::OnboardingViewModel)
