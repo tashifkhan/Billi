@@ -2,6 +2,7 @@ package sh.taf.billi.ui.transaction
 
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.BilliCalendar
+import sh.taf.billi.ui.platform.InPlaceBackHandler
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import sh.taf.billi.platform.formatFixed
 import org.koin.compose.viewmodel.koinViewModel
@@ -216,8 +217,10 @@ fun TransactionDetailScreen(
         editing = false
     }
 
-    // Back leaves the edit page first, then the transaction.
-    PlatformBackHandler(onBack = { if (editing) stopEditing() else onBack() })
+    // Back leaves the edit page first, then the transaction. The later
+    // handler wins, and only the one that leaves shrinks the page.
+    PlatformBackHandler(onBack = onBack)
+    InPlaceBackHandler(enabled = editing, onBack = stopEditing)
 
     if (!editing) {
         // --- THE TRANSACTION, READ-ONLY. Tap a card or the button to edit. ---

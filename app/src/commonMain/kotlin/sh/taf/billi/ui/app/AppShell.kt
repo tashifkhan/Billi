@@ -1,7 +1,7 @@
 package sh.taf.billi.ui.app
 
 import sh.taf.billi.ui.platform.PlatformBackHandler
-import sh.taf.billi.ui.platform.PredictiveBackPage
+import sh.taf.billi.ui.platform.PredictiveBackReveal
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -199,300 +199,324 @@ fun AppShell(
     }
 
     // Narrower windows: secondary destinations cover the tabs, as on a phone.
-    if (!wide) {
-        if (selectedTxId != null) {
-            key(selectedTxId) {
-                PredictiveBackPage {
-                    CenteredContent(Modifier.riseIn(fromScale = 0.985f, rise = 16.dp)) {
-                        TransactionDetailScreen(onBack = viewModel::closeTransaction)
-                    }
-                }
-            }
-            return
+    // A back swipe on one shrinks it and shows what it covers underneath:
+    // a transaction over a setting, a setting over the next one, the tabs.
+    val shell: @Composable () -> Unit = {
+        // Switching tabs with a detail pane or setting open closes it, since it
+        // belongs to the list that was showing.
+        val selectTab: (AppTab) -> Unit = { tab ->
+            if (selectedTxId != null) viewModel.closeTransaction()
+            if (wide && tab != currentTab) topScreen?.let { state.close(it) }
+            viewModel.selectTab(tab)
         }
-        if (topScreen != null) {
-            key(topScreen) {
-                PredictiveBackPage {
-                    CenteredContent(Modifier.riseIn(fromScale = 0.985f, rise = 16.dp)) {
-                        FullScreenHost(
-                            screen = topScreen,
-                            state = state,
-                            onExternalActivityLaunched = viewModel::onExternalActivityLaunched
-                        )
-                    }
-                }
-            }
-            return
-        }
-    }
 
-    // Switching tabs with a detail pane or setting open closes it, since it
-    // belongs to the list that was showing.
-    val selectTab: (AppTab) -> Unit = { tab ->
-        if (selectedTxId != null) viewModel.closeTransaction()
-        if (wide && tab != currentTab) topScreen?.let { state.close(it) }
-        viewModel.selectTab(tab)
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.snackbarEvents.collect { event ->
-            val result = snackbarHostState.showSnackbar(
-                message = event.message,
-                actionLabel = event.actionLabel,
-                duration = if (event.actionLabel != null) {
-                    SnackbarDuration.Long
-                } else {
-                    SnackbarDuration.Short
-                }
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                event.onAction?.invoke()
-            }
-        }
-    }
-
-    // A screen opened from More (its tab is hidden from the bar) goes back to More.
-    PlatformBackHandler(enabled = currentTab !in shellTabs) {
-        viewModel.selectTab(AppTab.MORE)
-    }
-
-    val navActions = NavActions(
-        scanRunning = scanProgress.isRunning,
-        onRescanSms = { smsViewModel.startSmsScan() },
-        onOpenSmsSetup = { state.open(FullScreen.SMS_SETUP) },
-        onAdd = { sheet -> state.open(sheet) },
-        onShowShortcuts = { showShortcuts = true }
-    )
-
-    // Keyboard shortcuts for windows with a hardware keyboard nearby. The
-    // shell holds focus whenever nothing else does, so keys reach it.
-    val shortcutTabs = shellTabs
-    val keys = rememberShellKeyboardFocus(useRail)
-        .onKeyEvent { event ->
-            handleShortcut(
-                event = event,
-                // Text fields consume the characters typed into them, so a
-                // key only gets here when nobody is typing.
-                typing = false,
-                tabs = shortcutTabs,
-                onTab = selectTab,
-                onAdd = { state.open(addSheetFor(currentTab)) },
-                onSearch = {
-                    selectTab(AppTab.HOME)
-                    state.requestSearchFocus()
-                },
-                onShowShortcuts = { showShortcuts = true }
-            )
-        }
-    if (useRail) {
-        PageKeys { key, command ->
-            handlePageShortcut(
-                key = key,
-                command = command,
-                tabs = shortcutTabs,
-                onTab = selectTab,
-                onAdd = { state.open(addSheetFor(currentTab)) },
-                onSearch = {
-                    selectTab(AppTab.HOME)
-                    state.requestSearchFocus()
-                },
-                onShowShortcuts = { showShortcuts = true }
-            )
-        }
-    }
-
-    CompositionLocalProvider(
-        LocalTabStates provides tabStates,
-        LocalWindowWidth provides width,
-        LocalShellState provides state
-    ) {
-        val focusManager = LocalFocusManager.current
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (useRail) keys else Modifier)
-                // Clicking empty space leaves a text field, as on a desktop.
-                .then(
-                    if (useRail) {
-                        Modifier.pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
+        LaunchedEffect(Unit) {
+            viewModel.snackbarEvents.collect { event ->
+                val result = snackbarHostState.showSnackbar(
+                    message = event.message,
+                    actionLabel = event.actionLabel,
+                    duration = if (event.actionLabel != null) {
+                        SnackbarDuration.Long
                     } else {
-                        Modifier
+                        SnackbarDuration.Short
                     }
                 )
-        ) {
-            when {
-                large -> AppNavDrawer(
-                    currentTab = currentTab,
-                    actions = navActions.takeIf { navButtons },
-                    onShowShortcuts = { showShortcuts = true },
-                    onSelect = selectTab,
-                    openScreen = topScreen,
-                    onOpenScreen = { screen ->
-                        // Settings open beside the More list, as when picked there.
-                        if (currentTab != AppTab.MORE) selectTab(AppTab.MORE)
-                        state.show(screen)
-                    }
-                )
-                useRail -> AppNavRail(
-                    navTabs = shellTabs,
-                    currentTab = currentTab,
-                    showLabels = settings?.navBarLabels != false,
-                    actions = navActions.takeIf { navButtons },
-                    onSelect = selectTab
+                if (result == SnackbarResult.ActionPerformed) {
+                    event.onAction?.invoke()
+                }
+            }
+        }
+
+        // A screen opened from More (its tab is hidden from the bar) goes back to More.
+        PlatformBackHandler(enabled = currentTab !in shellTabs) {
+            viewModel.selectTab(AppTab.MORE)
+        }
+
+        val navActions = NavActions(
+            scanRunning = scanProgress.isRunning,
+            onRescanSms = { smsViewModel.startSmsScan() },
+            onOpenSmsSetup = { state.open(FullScreen.SMS_SETUP) },
+            onAdd = { sheet -> state.open(sheet) },
+            onShowShortcuts = { showShortcuts = true }
+        )
+
+        // Keyboard shortcuts for windows with a hardware keyboard nearby. The
+        // shell holds focus whenever nothing else does, so keys reach it.
+        val shortcutTabs = shellTabs
+        val keys = rememberShellKeyboardFocus(useRail)
+            .onKeyEvent { event ->
+                handleShortcut(
+                    event = event,
+                    // Text fields consume the characters typed into them, so a
+                    // key only gets here when nobody is typing.
+                    typing = false,
+                    tabs = shortcutTabs,
+                    onTab = selectTab,
+                    onAdd = { state.open(addSheetFor(currentTab)) },
+                    onSearch = {
+                        selectTab(AppTab.HOME)
+                        state.requestSearchFocus()
+                    },
+                    onShowShortcuts = { showShortcuts = true }
                 )
             }
-            Scaffold(
-                modifier = Modifier.weight(1f),
-                // The rail already pads for the system bars on its side.
-                contentWindowInsets = if (useRail) {
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.End)
-                } else {
-                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
-                },
-                // With a bottom bar the snackbar is drawn just above it (see
-                // the content below) and the FABs slide up out of its way,
-                // instead of it floating over the list above the FABs.
-                snackbarHost = { if (useRail) SnackbarHost(hostState = snackbarHostState) },
-                floatingActionButtonPosition = FabPosition.End,
-                floatingActionButton = {
-                    // The detail pane has its own save button where the FAB sits.
-                    if (!navButtons && !detailPane && !state.selectionMode) {
-                        // A visual shift only, so nothing re-measures while it moves.
-                        val lift by animateFloatAsState(
-                            targetValue = if (!useRail && snackbarHostState.currentSnackbarData != null) {
-                                snackbarHeightPx
-                            } else {
-                                0f
-                            },
-                            animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-                            label = "fab_lift"
-                        )
-                        Box(Modifier.graphicsLayer { translationY = -lift }) {
-                        AppFab(
-                            currentTab = currentTab,
-                            scanRunning = scanProgress.isRunning,
-                            onRescanSms = { smsViewModel.startSmsScan() },
-                            onOpenSmsSetup = { state.open(FullScreen.SMS_SETUP) },
-                            onAdd = { sheet -> state.open(sheet) },
-                            // Side by side, the list of people is still showing.
-                            debtPersonOpen = openDebtPersonId != null && !wide
-                        )
+        if (useRail) {
+            PageKeys { key, command ->
+                handlePageShortcut(
+                    key = key,
+                    command = command,
+                    tabs = shortcutTabs,
+                    onTab = selectTab,
+                    onAdd = { state.open(addSheetFor(currentTab)) },
+                    onSearch = {
+                        selectTab(AppTab.HOME)
+                        state.requestSearchFocus()
+                    },
+                    onShowShortcuts = { showShortcuts = true }
+                )
+            }
+        }
+
+        CompositionLocalProvider(
+            LocalTabStates provides tabStates,
+            LocalWindowWidth provides width,
+            LocalShellState provides state
+        ) {
+            val focusManager = LocalFocusManager.current
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (useRail) keys else Modifier)
+                    // Clicking empty space leaves a text field, as on a desktop.
+                    .then(
+                        if (useRail) {
+                            Modifier.pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                when {
+                    large -> AppNavDrawer(
+                        currentTab = currentTab,
+                        actions = navActions.takeIf { navButtons },
+                        onShowShortcuts = { showShortcuts = true },
+                        onSelect = selectTab,
+                        openScreen = topScreen,
+                        onOpenScreen = { screen ->
+                            // Settings open beside the More list, as when picked there.
+                            if (currentTab != AppTab.MORE) selectTab(AppTab.MORE)
+                            state.show(screen)
+                        }
+                    )
+                    useRail -> AppNavRail(
+                        navTabs = shellTabs,
+                        currentTab = currentTab,
+                        showLabels = settings?.navBarLabels != false,
+                        actions = navActions.takeIf { navButtons },
+                        onSelect = selectTab
+                    )
+                }
+                Scaffold(
+                    modifier = Modifier.weight(1f),
+                    // The rail already pads for the system bars on its side.
+                    contentWindowInsets = if (useRail) {
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Bottom + WindowInsetsSides.End)
+                    } else {
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                    },
+                    // With a bottom bar the snackbar is drawn just above it (see
+                    // the content below) and the FABs slide up out of its way,
+                    // instead of it floating over the list above the FABs.
+                    snackbarHost = { if (useRail) SnackbarHost(hostState = snackbarHostState) },
+                    floatingActionButtonPosition = FabPosition.End,
+                    floatingActionButton = {
+                        // The detail pane has its own save button where the FAB sits.
+                        if (!navButtons && !detailPane && !state.selectionMode) {
+                            // A visual shift only, so nothing re-measures while it moves.
+                            val lift by animateFloatAsState(
+                                targetValue = if (!useRail && snackbarHostState.currentSnackbarData != null) {
+                                    snackbarHeightPx
+                                } else {
+                                    0f
+                                },
+                                animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+                                label = "fab_lift"
+                            )
+                            Box(Modifier.graphicsLayer { translationY = -lift }) {
+                            AppFab(
+                                currentTab = currentTab,
+                                scanRunning = scanProgress.isRunning,
+                                onRescanSms = { smsViewModel.startSmsScan() },
+                                onOpenSmsSetup = { state.open(FullScreen.SMS_SETUP) },
+                                onAdd = { sheet -> state.open(sheet) },
+                                // Side by side, the list of people is still showing.
+                                debtPersonOpen = openDebtPersonId != null && !wide
+                            )
+                            }
+                        }
+                    },
+                    bottomBar = {
+                        if (!useRail) {
+                            AppNavBar(
+                                navTabs = navTabs,
+                                currentTab = currentTab,
+                                floating = floatingBar,
+                                showLabels = settings?.navBarLabels != false,
+                                onSelect = selectTab,
+                                floatingLabels = settings?.floatingNavLabels == true,
+                                hazeState = hazeState.takeIf { frostedBar }
+                            )
                         }
                     }
-                },
-                bottomBar = {
-                    if (!useRail) {
-                        AppNavBar(
-                            navTabs = navTabs,
-                            currentTab = currentTab,
-                            floating = floatingBar,
-                            showLabels = settings?.navBarLabels != false,
-                            onSelect = selectTab,
-                            floatingLabels = settings?.floatingNavLabels == true,
-                            hazeState = hazeState.takeIf { frostedBar }
-                        )
-                    }
-                }
-            ) { innerPadding ->
-                val layoutDirection = LocalLayoutDirection.current
-                // Under a floating bar the tabs run to the bottom edge, and each
-                // one pads its own scrolling content by what the bar covers.
-                val barInset = if (floatingBar) innerPadding.calculateBottomPadding() else 0.dp
-                Box(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalFloatingNavInset provides barInset) {
-                Row(
-                    modifier = Modifier
-                        .padding(
-                            start = innerPadding.calculateStartPadding(layoutDirection),
-                            end = innerPadding.calculateEndPadding(layoutDirection),
-                            bottom = if (floatingBar) 0.dp else innerPadding.calculateBottomPadding()
-                        )
-                        .fillMaxSize()
-                        // What the frosted bar blurs. The bar is a sibling, never a child.
-                        .then(if (frostedBar) Modifier.hazeSource(hazeState) else Modifier)
-                ) {
-                    if (wide && (topScreen != null || currentTab == AppTab.MORE)) {
-                        SettingsPanes(
-                            topScreen = topScreen,
-                            showMoreList = currentTab == AppTab.MORE,
-                            state = state,
-                            navTabs = shellTabs,
-                            viewModel = viewModel
-                        )
-                    } else {
-                        // Two equal panes on expanded, so on a book-style
-                        // foldable the split lands on the hinge.
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (!wide && currentTab in shellTabs) {
-                                SwipeableTabs(
-                                    navTabs = navTabs,
-                                    currentTab = currentTab,
-                                    onSwipeTo = selectTab
-                                ) { page ->
-                                    CenteredContent {
-                                        TabContent(page, shellTabs, state, viewModel)
-                                    }
-                                }
-                            } else {
-                                AnimatedContent(
-                                    targetState = currentTab,
-                                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                    label = "tab_content"
-                                ) { page ->
-                                    if (wide) {
-                                        TabContent(page, shellTabs, state, viewModel)
-                                    } else {
+                ) { innerPadding ->
+                    val layoutDirection = LocalLayoutDirection.current
+                    // Under a floating bar the tabs run to the bottom edge, and each
+                    // one pads its own scrolling content by what the bar covers.
+                    val barInset = if (floatingBar) innerPadding.calculateBottomPadding() else 0.dp
+                    Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalFloatingNavInset provides barInset) {
+                    Row(
+                        modifier = Modifier
+                            .padding(
+                                start = innerPadding.calculateStartPadding(layoutDirection),
+                                end = innerPadding.calculateEndPadding(layoutDirection),
+                                bottom = if (floatingBar) 0.dp else innerPadding.calculateBottomPadding()
+                            )
+                            .fillMaxSize()
+                            // What the frosted bar blurs. The bar is a sibling, never a child.
+                            .then(if (frostedBar) Modifier.hazeSource(hazeState) else Modifier)
+                    ) {
+                        if (wide && (topScreen != null || currentTab == AppTab.MORE)) {
+                            SettingsPanes(
+                                topScreen = topScreen,
+                                showMoreList = currentTab == AppTab.MORE,
+                                state = state,
+                                navTabs = shellTabs,
+                                viewModel = viewModel
+                            )
+                        } else {
+                            // Two equal panes on expanded, so on a book-style
+                            // foldable the split lands on the hinge.
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (!wide && currentTab in shellTabs) {
+                                    SwipeableTabs(
+                                        navTabs = navTabs,
+                                        currentTab = currentTab,
+                                        onSwipeTo = selectTab
+                                    ) { page ->
                                         CenteredContent {
                                             TabContent(page, shellTabs, state, viewModel)
                                         }
                                     }
+                                } else {
+                                    AnimatedContent(
+                                        targetState = currentTab,
+                                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                        label = "tab_content"
+                                    ) { page ->
+                                        if (wide) {
+                                            TabContent(page, shellTabs, state, viewModel)
+                                        } else {
+                                            CenteredContent {
+                                                TabContent(page, shellTabs, state, viewModel)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            when {
+                                detailPane -> {
+                                    VerticalDivider()
+                                    Box(
+                                        modifier = Modifier
+                                            .then(if (large) Modifier.width(480.dp) else Modifier.weight(1f))
+                                            .fillMaxHeight()
+                                            // The row already pads for the gesture bar; the
+                                            // detail screen would pad for it again.
+                                            .consumeWindowInsets(WindowInsets.navigationBars)
+                                    ) {
+                                        TransactionDetailScreen(onBack = viewModel::closeTransaction)
+                                    }
+                                }
+                                large && currentTab == AppTab.HOME -> {
+                                    HomeSummaryPane(modifier = Modifier.width(400.dp).fillMaxHeight())
                                 }
                             }
                         }
-                        when {
-                            detailPane -> {
-                                VerticalDivider()
-                                Box(
-                                    modifier = Modifier
-                                        .then(if (large) Modifier.width(480.dp) else Modifier.weight(1f))
-                                        .fillMaxHeight()
-                                        // The row already pads for the gesture bar; the
-                                        // detail screen would pad for it again.
-                                        .consumeWindowInsets(WindowInsets.navigationBars)
-                                ) {
-                                    TransactionDetailScreen(onBack = viewModel::closeTransaction)
-                                }
-                            }
-                            large && currentTab == AppTab.HOME -> {
-                                HomeSummaryPane(modifier = Modifier.width(400.dp).fillMaxHeight())
-                            }
+                    }
+                    }
+                    if (!useRail) {
+                        // Over the content, just above the bottom bar. It takes
+                        // no layout space, so the list doesn't shift under it.
+                        val density = LocalDensity.current
+                        SnackbarHost(
+                            hostState = snackbarHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = innerPadding.calculateBottomPadding())
+                                .onSizeChanged { if (it.height > 0) snackbarHeightPx = it.height.toFloat() }
+                        )
+                        LaunchedEffect(density) {
+                            if (snackbarHeightPx == 0f) snackbarHeightPx = with(density) { 72.dp.toPx() }
                         }
                     }
-                }
-                }
-                if (!useRail) {
-                    // Over the content, just above the bottom bar. It takes
-                    // no layout space, so the list doesn't shift under it.
-                    val density = LocalDensity.current
-                    SnackbarHost(
-                        hostState = snackbarHostState,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = innerPadding.calculateBottomPadding())
-                            .onSizeChanged { if (it.height > 0) snackbarHeightPx = it.height.toFloat() }
-                    )
-                    LaunchedEffect(density) {
-                        if (snackbarHeightPx == 0f) snackbarHeightPx = with(density) { 72.dp.toPx() }
                     }
-                }
                 }
             }
-        }
 
-        AddSheetsHost(state = state)
-        if (showShortcuts) {
-            ShortcutsDialog(tabs = shortcutTabs, onDismiss = { showShortcuts = false })
+            AddSheetsHost(state = state)
+            if (showShortcuts) {
+                ShortcutsDialog(tabs = shortcutTabs, onDismiss = { showShortcuts = false })
+            }
+        }
+    }
+
+    PredictiveBackReveal(
+        covering = selectedTxId.takeIf { !wide },
+        below = {
+            CoveringScreens(
+                screens = if (wide) emptyList() else state.openScreens,
+                state = state,
+                onExternalActivityLaunched = viewModel::onExternalActivityLaunched,
+                tabs = shell
+            )
+        }
+    ) {
+        CenteredContent(Modifier.riseIn(fromScale = 0.985f, rise = 16.dp)) {
+            TransactionDetailScreen(onBack = viewModel::closeTransaction)
+        }
+    }
+}
+
+/**
+ * The open full screens over the tabs, top first. Each covers the rest, so a
+ * back swipe on the top one shows the next one down, or the tabs.
+ */
+@Composable
+private fun CoveringScreens(
+    screens: List<FullScreen>,
+    state: ShellState,
+    onExternalActivityLaunched: () -> Unit,
+    tabs: @Composable () -> Unit
+) {
+    if (screens.isEmpty()) {
+        tabs()
+        return
+    }
+    PredictiveBackReveal(
+        covering = screens.firstOrNull(),
+        below = {
+            CoveringScreens(screens.drop(1), state, onExternalActivityLaunched, tabs)
+        }
+    ) { screen ->
+        CenteredContent(Modifier.riseIn(fromScale = 0.985f, rise = 16.dp)) {
+            FullScreenHost(
+                screen = screen,
+                state = state,
+                onExternalActivityLaunched = onExternalActivityLaunched
+            )
         }
     }
 }

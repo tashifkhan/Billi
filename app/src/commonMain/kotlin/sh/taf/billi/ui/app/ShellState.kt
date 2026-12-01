@@ -31,24 +31,28 @@ enum class AddSheet { TRANSACTION, BUDGET, ACCOUNT, DEBT_PERSON }
  */
 @Stable
 class ShellState {
-    private val openScreens = FullScreen.entries.associateWith { mutableStateOf(false) }
+    private val screenFlags = FullScreen.entries.associateWith { mutableStateOf(false) }
     private val openSheets = AddSheet.entries.associateWith { mutableStateOf(false) }
 
     /** The full-screen destination on top, or null for the tabs. */
     val topScreen: FullScreen?
-        get() = FullScreen.entries.firstOrNull { openScreens.getValue(it).value }
+        get() = FullScreen.entries.firstOrNull { screenFlags.getValue(it).value }
+
+    /** Every open full-screen destination, the one on top first. */
+    val openScreens: List<FullScreen>
+        get() = FullScreen.entries.filter { screenFlags.getValue(it).value }
 
     fun open(screen: FullScreen) {
-        openScreens.getValue(screen).value = true
+        screenFlags.getValue(screen).value = true
     }
 
     fun close(screen: FullScreen) {
-        openScreens.getValue(screen).value = false
+        screenFlags.getValue(screen).value = false
     }
 
     /** Opens [screen] alone, for the side pane where only one fits at a time. */
     fun show(screen: FullScreen) {
-        FullScreen.entries.forEach { openScreens.getValue(it).value = it == screen }
+        FullScreen.entries.forEach { screenFlags.getValue(it).value = it == screen }
     }
 
     /** True while Home's list is in multi-select; the FABs step aside for its toolbar. */

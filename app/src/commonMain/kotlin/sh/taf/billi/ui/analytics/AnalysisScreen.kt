@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.analytics
 
+import sh.taf.billi.ui.platform.PredictiveBackReveal
 import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import sh.taf.billi.platform.nowMillis
@@ -62,7 +63,207 @@ fun AnalysisScreen(viewModel: AnalyticsViewModel = koinViewModel()) {
     }
     val groupAllTime by viewModel.groupAllTime.collectAsState()
 
-    openGroup?.let { group ->
+    // An open group covers the overview. A back swipe shrinks it and shows
+    // the overview behind.
+    val overview: @Composable () -> Unit = overview@{
+        val periodTx = remember(transactions, period) {
+            transactions.filter { period.contains(it.transactionDate) }
+        }
+        val prevTx = remember(transactions, period) {
+            transactions.filter { period.inPrevious(it.transactionDate) }
+        }
+        val expenses = periodTx.filter { it.type == "expense" }
+        val incomes = periodTx.filter { it.type == "income" }
+        val totalExpense = expenses.sumOf { it.amount }
+        val totalIncome = incomes.sumOf { it.amount }
+        val prevExpense = prevTx.filter { it.type == "expense" }.sumOf { it.amount }
+        val prevIncome = prevTx.filter { it.type == "income" }.sumOf { it.amount }
+
+        var breakdownIncome by remember { mutableStateOf(false) }
+        var sheet by remember { mutableStateOf<Pair<String, List<RankItem>>?>(null) }
+        val open: (AnalyticsGroup) -> Unit = {
+            sheet = null
+            viewModel.openAnalyticsGroup(it)
+        }
+        val seeAll: (String, List<RankItem>) -> Unit = { title, ranks -> sheet = title to ranks }
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            BilliTopBar(title = "Analytics")
+
+            if (transactions.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(MaterialTheme.spacing.medium),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        title = "No analytics yet",
+                        mood = BilliMood.Thinking,
+                        subtitle = "Add a few transactions to see spending insights"
+                    )
+                }
+                return@overview
+            }
+
+            val header: List<@Composable () -> Unit> = listOf(
+                {
+                    PeriodPicker(
+                        kind = periodKind,
+                        label = period.label,
+                        canGoForward = if (periodKind == AnalyticsPeriod.CUSTOM) {
+                            custom.second < nowMillis()
+                        } else {
+                            offset > 0
+                        },
+                        custom = custom,
+                        onKind = viewModel::setAnalyticsPeriod,
+                        onShift = viewModel::shiftAnalytics,
+                        onCustom = viewModel::setAnalyticsCustomRange
+                    )
+                },
+                {
+                    SummaryCards(
+                        periodKind = periodKind,
+                        period = period,
+                        currency = currency,
+                        totalIncome = totalIncome,
+                        totalExpense = totalExpense,
+                        prevIncome = prevIncome,
+                        prevExpense = prevExpense
+                    )
+                }
+            )
+            val cards: List<@Composable () -> Unit> = buildList {
+                add {
+                    AnalyticsQuickStats(
+                        period = period,
+                        periodTx = periodTx,
+                        expenses = expenses,
+                        totalExpense = totalExpense,
+                        prevExpense = prevExpense,
+                        money = money,
+                        onOpenTransaction = { viewModel.openTransaction(it) }
+                    )
+                }
+                add {
+                    ByCategoryCard(
+                        breakdownIncome = breakdownIncome,
+                        onBreakdownChange = { breakdownIncome = it },
+                        expenses = expenses,
+                        incomes = incomes,
+                        totalExpense = totalExpense,
+                        totalIncome = totalIncome,
+                        period = period,
+                        currency = currency,
+                        money = money,
+                        onOpen = open,
+                        onSeeAll = seeAll
+                    )
+                }
+                if (expenses.isNotEmpty()) {
+                    add {
+                        RunningTotalCard(
+                            periodKind = periodKind,
+                            period = period,
+                            expenses = expenses,
+                            prevExpenses = prevTx.filter { it.type == "expense" },
+                            money = money
+                        )
+                    }
+                    add { SpendingBarsCard(period = period, expenses = expenses, money = money) }
+                    if (periodKind == AnalyticsPeriod.MONTH) {
+                        add { SpendingHeatmapCard(period = period, expenses = expenses, money = money) }
+                    }
+                    add { DayOfWeekCard(period = period, expenses = expenses, money = money) }
+                    add {
+                        TopPlacesCard(
+                            expenses = expenses,
+                            totalExpense = totalExpense,
+                            currency = currency,
+                            onOpen = open,
+                            onSeeAll = seeAll
+                        )
+                    }
+                    add {
+                        ByAccountCard(
+                            expenses = expenses,
+                            totalExpense = totalExpense,
+                            currency = currency,
+                            onOpen = open
+                        )
+                    }
+                }
+                add {
+                    IncomeVsExpenseCard(
+                        periodKind = periodKind,
+                        period = period,
+                        transactions = transactions,
+                        money = money
+                    )
+                }
+            }
+
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columns = if (maxWidth >= 760.dp) 2 else 1
+                val gap = MaterialTheme.spacing.smaller
+                if (columns == 1) {
+                    val listState = rememberLazyListState()
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = MaterialTheme.spacing.medium,
+                            end = MaterialTheme.spacing.medium,
+                            bottom = MaterialTheme.spacing.extraLarge + LocalFloatingNavInset.current
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(gap)
+                    ) {
+                        (header + cards).forEach { card -> item { card() } }
+                    }
+                    VerticalScrollbarFor(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                } else {
+                    // A dashboard: the period and totals across the top, cards in
+                    // two columns under it, dealt left and right so they stay even.
+                    val scroll = rememberScrollState()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scroll)
+                            .padding(horizontal = MaterialTheme.spacing.medium)
+                            .padding(bottom = MaterialTheme.spacing.extraLarge),
+                        verticalArrangement = Arrangement.spacedBy(gap)
+                    ) {
+                        header.forEach { it() }
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            repeat(columns) { col ->
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(gap)
+                                ) {
+                                    cards.filterIndexed { i, _ -> i % columns == col }.forEach { it() }
+                                }
+                            }
+                        }
+                    }
+                    VerticalScrollbarFor(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                }
+            }
+        }
+
+        sheet?.let { (title, ranks) ->
+            SeeAllSheet(
+                title = title,
+                ranks = ranks,
+                periodLabel = period.label,
+                currency = currency,
+                onDismiss = { sheet = null },
+                onOpen = open
+            )
+        }
+    }
+
+    PredictiveBackReveal(covering = openGroup, below = overview) { group ->
         PlatformBackHandler { viewModel.openAnalyticsGroup(null) }
         AnalyticsGroupScreen(
             group = group,
@@ -91,203 +292,6 @@ fun AnalysisScreen(viewModel: AnalyticsViewModel = koinViewModel()) {
             balancesHidden = balancesHidden,
             onBack = { viewModel.openAnalyticsGroup(null) },
             onOpenTransaction = { viewModel.openTransaction(it) }
-        )
-        return
-    }
-
-    val periodTx = remember(transactions, period) {
-        transactions.filter { period.contains(it.transactionDate) }
-    }
-    val prevTx = remember(transactions, period) {
-        transactions.filter { period.inPrevious(it.transactionDate) }
-    }
-    val expenses = periodTx.filter { it.type == "expense" }
-    val incomes = periodTx.filter { it.type == "income" }
-    val totalExpense = expenses.sumOf { it.amount }
-    val totalIncome = incomes.sumOf { it.amount }
-    val prevExpense = prevTx.filter { it.type == "expense" }.sumOf { it.amount }
-    val prevIncome = prevTx.filter { it.type == "income" }.sumOf { it.amount }
-
-    var breakdownIncome by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf<Pair<String, List<RankItem>>?>(null) }
-    val open: (AnalyticsGroup) -> Unit = {
-        sheet = null
-        viewModel.openAnalyticsGroup(it)
-    }
-    val seeAll: (String, List<RankItem>) -> Unit = { title, ranks -> sheet = title to ranks }
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        BilliTopBar(title = "Analytics")
-
-        if (transactions.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(MaterialTheme.spacing.medium),
-                contentAlignment = Alignment.Center
-            ) {
-                EmptyState(
-                    title = "No analytics yet",
-                    mood = BilliMood.Thinking,
-                    subtitle = "Add a few transactions to see spending insights"
-                )
-            }
-            return
-        }
-
-        val header: List<@Composable () -> Unit> = listOf(
-            {
-                PeriodPicker(
-                    kind = periodKind,
-                    label = period.label,
-                    canGoForward = if (periodKind == AnalyticsPeriod.CUSTOM) {
-                        custom.second < nowMillis()
-                    } else {
-                        offset > 0
-                    },
-                    custom = custom,
-                    onKind = viewModel::setAnalyticsPeriod,
-                    onShift = viewModel::shiftAnalytics,
-                    onCustom = viewModel::setAnalyticsCustomRange
-                )
-            },
-            {
-                SummaryCards(
-                    periodKind = periodKind,
-                    period = period,
-                    currency = currency,
-                    totalIncome = totalIncome,
-                    totalExpense = totalExpense,
-                    prevIncome = prevIncome,
-                    prevExpense = prevExpense
-                )
-            }
-        )
-        val cards: List<@Composable () -> Unit> = buildList {
-            add {
-                AnalyticsQuickStats(
-                    period = period,
-                    periodTx = periodTx,
-                    expenses = expenses,
-                    totalExpense = totalExpense,
-                    prevExpense = prevExpense,
-                    money = money,
-                    onOpenTransaction = { viewModel.openTransaction(it) }
-                )
-            }
-            add {
-                ByCategoryCard(
-                    breakdownIncome = breakdownIncome,
-                    onBreakdownChange = { breakdownIncome = it },
-                    expenses = expenses,
-                    incomes = incomes,
-                    totalExpense = totalExpense,
-                    totalIncome = totalIncome,
-                    period = period,
-                    currency = currency,
-                    money = money,
-                    onOpen = open,
-                    onSeeAll = seeAll
-                )
-            }
-            if (expenses.isNotEmpty()) {
-                add {
-                    RunningTotalCard(
-                        periodKind = periodKind,
-                        period = period,
-                        expenses = expenses,
-                        prevExpenses = prevTx.filter { it.type == "expense" },
-                        money = money
-                    )
-                }
-                add { SpendingBarsCard(period = period, expenses = expenses, money = money) }
-                if (periodKind == AnalyticsPeriod.MONTH) {
-                    add { SpendingHeatmapCard(period = period, expenses = expenses, money = money) }
-                }
-                add { DayOfWeekCard(period = period, expenses = expenses, money = money) }
-                add {
-                    TopPlacesCard(
-                        expenses = expenses,
-                        totalExpense = totalExpense,
-                        currency = currency,
-                        onOpen = open,
-                        onSeeAll = seeAll
-                    )
-                }
-                add {
-                    ByAccountCard(
-                        expenses = expenses,
-                        totalExpense = totalExpense,
-                        currency = currency,
-                        onOpen = open
-                    )
-                }
-            }
-            add {
-                IncomeVsExpenseCard(
-                    periodKind = periodKind,
-                    period = period,
-                    transactions = transactions,
-                    money = money
-                )
-            }
-        }
-
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val columns = if (maxWidth >= 760.dp) 2 else 1
-            val gap = MaterialTheme.spacing.smaller
-            if (columns == 1) {
-                val listState = rememberLazyListState()
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = MaterialTheme.spacing.medium,
-                        end = MaterialTheme.spacing.medium,
-                        bottom = MaterialTheme.spacing.extraLarge + LocalFloatingNavInset.current
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(gap)
-                ) {
-                    (header + cards).forEach { card -> item { card() } }
-                }
-                VerticalScrollbarFor(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-            } else {
-                // A dashboard: the period and totals across the top, cards in
-                // two columns under it, dealt left and right so they stay even.
-                val scroll = rememberScrollState()
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scroll)
-                        .padding(horizontal = MaterialTheme.spacing.medium)
-                        .padding(bottom = MaterialTheme.spacing.extraLarge),
-                    verticalArrangement = Arrangement.spacedBy(gap)
-                ) {
-                    header.forEach { it() }
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        repeat(columns) { col ->
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(gap)
-                            ) {
-                                cards.filterIndexed { i, _ -> i % columns == col }.forEach { it() }
-                            }
-                        }
-                    }
-                }
-                VerticalScrollbarFor(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
-            }
-        }
-    }
-
-    sheet?.let { (title, ranks) ->
-        SeeAllSheet(
-            title = title,
-            ranks = ranks,
-            periodLabel = period.label,
-            currency = currency,
-            onDismiss = { sheet = null },
-            onOpen = open
         )
     }
 }

@@ -1,6 +1,7 @@
 package sh.taf.billi.ui.statement
 
 import org.koin.compose.viewmodel.koinViewModel
+import sh.taf.billi.ui.platform.InPlaceBackHandler
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,16 +49,16 @@ fun StatementImportScreen(
         }
     }
 
-    PlatformBackHandler {
-        when (state) {
-            is StatementUiState.Preview, is StatementUiState.Success, is StatementUiState.Error -> {
-                viewModel.resetStatementUi()
-            }
-            // Extraction keeps running in the ViewModel; a notification fires when done.
-            is StatementUiState.Extracting -> onBack()
-            else -> onBack()
-        }
-    }
+    // Extraction keeps running in the ViewModel when back leaves; a
+    // notification fires when done. A preview or result goes back to the
+    // picker instead, on the same page.
+    PlatformBackHandler(onBack = onBack)
+    InPlaceBackHandler(
+        enabled = state is StatementUiState.Preview ||
+            state is StatementUiState.Success ||
+            state is StatementUiState.Error,
+        onBack = viewModel::resetStatementUi
+    )
 
     val openPicker = rememberStatementPicker { sources -> viewModel.extractStatements(sources) }
 

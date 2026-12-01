@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.debts
 
+import sh.taf.billi.ui.platform.PredictiveBackReveal
 import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.platform.PlatformBackHandler
 import org.koin.compose.viewmodel.koinViewModel
@@ -90,103 +91,106 @@ fun DebtsScreen(viewModel: DebtsViewModel = koinViewModel()) {
             viewModel.openDebtPerson(people.first().person.id)
         }
     }
-    if (open != null && !wide) {
-        person(open)
-        return
-    }
-
-    if (splittingBill) {
-        SplitBillSheet(
-            people = people,
-            currency = currency,
-            onDismiss = { splittingBill = false },
-            onSave = { shares, note, date ->
-                viewModel.recordBillSplit(shares, note, date)
-                splittingBill = false
-            }
-        )
-    }
-
-    Row(Modifier.fillMaxSize()) {
-    Column(modifier = if (wide && people.isNotEmpty()) Modifier.width(ListPaneWidth).fillMaxHeight() else Modifier.fillMaxSize()) {
-        BilliTopBar(title = "Debts") {
-            FilledTonalButton(
-                onClick = { splittingBill = true },
-                modifier = Modifier.padding(end = MaterialTheme.spacing.small)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.CallSplit, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(MaterialTheme.spacing.smaller))
-                Text("Split a bill")
-            }
-        }
-        if (people.isEmpty()) {
-            EmptyState(
-                title = "Nobody owes anything",
-                mood = BilliMood.Happy,
-                subtitle = "Add someone with +, use Split a bill, or turn on " +
-                    "\"Split with others\" on a transaction"
+    // On a phone the open person covers the list. A back swipe shrinks them
+    // and shows the list behind.
+    val list: @Composable () -> Unit = {
+        if (splittingBill) {
+            SplitBillSheet(
+                people = people,
+                currency = currency,
+                onDismiss = { splittingBill = false },
+                onSave = { shares, note, date ->
+                    viewModel.recordBillSplit(shares, note, date)
+                    splittingBill = false
+                }
             )
-            return@Column
         }
-        val (owedToMe, iOwe) = debtTotals(people)
-        // Who owes you, who you owe, then everyone settled up: each its own segmented group.
-        val sections = listOf(
-            DebtSection("Owe you", people.filter { it.balance >= SETTLED }, owedToMe),
-            DebtSection("You owe", people.filter { it.balance <= -SETTLED }, iOwe),
-            DebtSection("Settled", people.filter { abs(it.balance) < SETTLED }, null)
-        ).filter { it.people.isNotEmpty() }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = MaterialTheme.spacing.medium,
-                end = MaterialTheme.spacing.medium,
-                bottom = MaterialTheme.spacing.extraLarge * 3 + LocalFloatingNavInset.current
-            ),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            item(key = "totals") {
-                DebtTotalsCard(
-                    currency = currency,
-                    owedToMe = owedToMe,
-                    iOwe = iOwe,
-                    owingCount = sections.firstOrNull { it.title == "Owe you" }?.people?.size ?: 0,
-                    owedCount = sections.firstOrNull { it.title == "You owe" }?.people?.size ?: 0
-                )
+
+        Row(Modifier.fillMaxSize()) {
+        Column(modifier = if (wide && people.isNotEmpty()) Modifier.width(ListPaneWidth).fillMaxHeight() else Modifier.fillMaxSize()) {
+            BilliTopBar(title = "Debts") {
+                FilledTonalButton(
+                    onClick = { splittingBill = true },
+                    modifier = Modifier.padding(end = MaterialTheme.spacing.small)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.CallSplit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(MaterialTheme.spacing.smaller))
+                    Text("Split a bill")
+                }
             }
-            sections.forEach { section ->
-                item(key = "header:${section.title}") {
-                    DebtSectionHeader(
-                        title = section.title,
-                        count = section.people.size,
-                        total = section.total?.let { formatMoney(currency, it) },
-                        modifier = Modifier.animateItem(placementSpec = listPlacementSpring())
+            if (people.isEmpty()) {
+                EmptyState(
+                    title = "Nobody owes anything",
+                    mood = BilliMood.Happy,
+                    subtitle = "Add someone with +, use Split a bill, or turn on " +
+                        "\"Split with others\" on a transaction"
+                )
+                return@Column
+            }
+            val (owedToMe, iOwe) = debtTotals(people)
+            // Who owes you, who you owe, then everyone settled up: each its own segmented group.
+            val sections = listOf(
+                DebtSection("Owe you", people.filter { it.balance >= SETTLED }, owedToMe),
+                DebtSection("You owe", people.filter { it.balance <= -SETTLED }, iOwe),
+                DebtSection("Settled", people.filter { abs(it.balance) < SETTLED }, null)
+            ).filter { it.people.isNotEmpty() }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = MaterialTheme.spacing.medium,
+                    end = MaterialTheme.spacing.medium,
+                    bottom = MaterialTheme.spacing.extraLarge * 3 + LocalFloatingNavInset.current
+                ),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                item(key = "totals") {
+                    DebtTotalsCard(
+                        currency = currency,
+                        owedToMe = owedToMe,
+                        iOwe = iOwe,
+                        owingCount = sections.firstOrNull { it.title == "Owe you" }?.people?.size ?: 0,
+                        owedCount = sections.firstOrNull { it.title == "You owe" }?.people?.size ?: 0
                     )
                 }
-                itemsIndexed(section.people, key = { _, p -> p.person.id }) { index, p ->
-                    Box(Modifier.animateItem(placementSpec = listPlacementSpring())) {
-                        DebtPersonRow(
-                            entry = p,
-                            currency = currency,
-                            index = index,
+                sections.forEach { section ->
+                    item(key = "header:${section.title}") {
+                        DebtSectionHeader(
+                            title = section.title,
                             count = section.people.size,
-                            selected = wide && p.person.id == openId,
-                            onClick = { viewModel.openDebtPerson(p.person.id) }
+                            total = section.total?.let { formatMoney(currency, it) },
+                            modifier = Modifier.animateItem(placementSpec = listPlacementSpring())
                         )
+                    }
+                    itemsIndexed(section.people, key = { _, p -> p.person.id }) { index, p ->
+                        Box(Modifier.animateItem(placementSpec = listPlacementSpring())) {
+                            DebtPersonRow(
+                                entry = p,
+                                currency = currency,
+                                index = index,
+                                count = section.people.size,
+                                selected = wide && p.person.id == openId,
+                                onClick = { viewModel.openDebtPerson(p.person.id) }
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-    if (wide && people.isNotEmpty()) {
-        VerticalDivider()
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (open != null) {
-                CenteredContent { person(open) }
-            } else {
-                PanePlaceholder(title = "Debts", subtitle = "Pick someone to see what you owe each other")
+        if (wide && people.isNotEmpty()) {
+            VerticalDivider()
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                if (open != null) {
+                    CenteredContent { person(open) }
+                } else {
+                    PanePlaceholder(title = "Debts", subtitle = "Pick someone to see what you owe each other")
+                }
             }
         }
+        }
     }
+    // Keyed by id: the balance changes with each entry, and the page should stay.
+    PredictiveBackReveal(covering = open?.person?.id?.takeIf { !wide }, below = list) { id ->
+        people.firstOrNull { it.person.id == id }?.let { person(it) }
     }
 }
 
