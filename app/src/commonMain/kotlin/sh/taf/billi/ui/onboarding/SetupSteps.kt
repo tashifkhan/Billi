@@ -65,7 +65,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun WelcomeStep() {
     Spacer(Modifier.height(MaterialTheme.spacing.large))
     BilliMascot(
-        mood = BilliMood.Happy,
+        mood = BilliMood.Hello,
         size = 136.dp,
         animate = true,
         contentDescription = "Billi, a ginger cat who is also a wallet",

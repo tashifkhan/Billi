@@ -91,6 +91,14 @@ internal fun StatementPreviewRow(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+                row.recurringNote?.let { note ->
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             Text(
                 text = (if (isIncome) "+" else "−") + formatMoney(currency, row.amount),

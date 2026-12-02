@@ -42,7 +42,8 @@ fun AppFab(
     onRescanSms: () -> Unit,
     onOpenSmsSetup: () -> Unit,
     onAdd: (AddSheet) -> Unit,
-    debtPersonOpen: Boolean
+    debtPersonOpen: Boolean,
+    investmentOpen: Boolean = false
 ) {
     val smsScan = koinInject<SmsScanService>()
     val haptics = rememberHaptics()
@@ -50,7 +51,8 @@ fun AppFab(
     AnimatedVisibility(
         // On a person's page in Debts, their own buttons add entries instead.
         visible = currentTab in setOf(AppTab.HOME, AppTab.BUDGETS, AppTab.ACCOUNTS) ||
-            (currentTab == AppTab.DEBTS && !debtPersonOpen),
+            (currentTab == AppTab.DEBTS && !debtPersonOpen) ||
+            (currentTab == AppTab.INVESTMENTS && !investmentOpen),
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut()
     ) {
@@ -94,6 +96,7 @@ internal fun addSheetFor(tab: AppTab): AddSheet = when (tab) {
     AppTab.BUDGETS -> AddSheet.BUDGET
     AppTab.ACCOUNTS -> AddSheet.ACCOUNT
     AppTab.DEBTS -> AddSheet.DEBT_PERSON
+    AppTab.INVESTMENTS -> AddSheet.INVESTMENT
     else -> AddSheet.TRANSACTION
 }
 
@@ -101,5 +104,6 @@ internal fun addLabelFor(tab: AppTab): String = when (tab) {
     AppTab.BUDGETS -> "Add budget"
     AppTab.ACCOUNTS -> "Add account"
     AppTab.DEBTS -> "Add person"
+    AppTab.INVESTMENTS -> "Add investment"
     else -> "Add transaction"
 }

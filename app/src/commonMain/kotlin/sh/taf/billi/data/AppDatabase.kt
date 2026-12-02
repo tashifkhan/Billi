@@ -23,7 +23,12 @@ import sh.taf.billi.sync.SyncSchema
         MerchantMapping::class,
         MerchantRename::class,
         DebtPerson::class,
-        DebtEntry::class
+        DebtEntry::class,
+        Investment::class,
+        InvestmentEntry::class,
+        InvestmentSip::class,
+        InvestmentValue::class,
+        SubscriptionOverride::class
     ],
     version = AppDatabase.SCHEMA_VERSION,
     exportSchema = false
@@ -41,10 +46,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun merchantMappingDao(): MerchantMappingDao
     abstract fun merchantRenameDao(): MerchantRenameDao
     abstract fun debtDao(): DebtDao
+    abstract fun investmentDao(): InvestmentDao
+    abstract fun subscriptionDao(): SubscriptionDao
 
     companion object {
         /** Bump with every migration. Backups made on a newer schema are refused. */
-        const val SCHEMA_VERSION = 19
+        const val SCHEMA_VERSION = 20
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override suspend fun migrate(connection: SQLiteConnection) {
@@ -264,6 +271,91 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Investments (holdings, the money in and out of them, and SIPs),
+         * subscription decisions, and Home cards for both.
+         */
+        private val MIGRATION_19_20 = object : Migration(19, 20) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                val db = Sql.of(connection)
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `investments` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `kind` TEXT NOT NULL, `reference` TEXT, " +
+                        "`currentValue` REAL, `valueAsOf` TEXT, `ratePercent` REAL, " +
+                        "`note` TEXT NOT NULL, `closed` INTEGER NOT NULL DEFAULT 0, `createdAt` TEXT NOT NULL, " +
+                        "`syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0)"
+                )
+                db.exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_investments_syncId` ON `investments` (`syncId`)"
+                )
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `investment_entries` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`investmentId` INTEGER NOT NULL, `type` TEXT NOT NULL, `amount` REAL NOT NULL, " +
+                        "`units` REAL, `entryDate` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                        "`transactionSyncId` TEXT, `createdAt` TEXT NOT NULL, " +
+                        "`syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, " +
+                        "FOREIGN KEY(`investmentId`) REFERENCES `investments`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.exec(
+                    "CREATE INDEX IF NOT EXISTS `index_investment_entries_investmentId` " +
+                        "ON `investment_entries` (`investmentId`)"
+                )
+                db.exec(
+                    "CREATE INDEX IF NOT EXISTS `index_investment_entries_transactionSyncId` " +
+                        "ON `investment_entries` (`transactionSyncId`)"
+                )
+                db.exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_investment_entries_syncId` " +
+                        "ON `investment_entries` (`syncId`)"
+                )
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `investment_sips` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`investmentId` INTEGER NOT NULL, `amount` REAL NOT NULL, `frequency` TEXT NOT NULL, " +
+                        "`startDate` TEXT NOT NULL, `endDate` TEXT, `skipUntil` TEXT, " +
+                        "`active` INTEGER NOT NULL DEFAULT 1, `createdAt` TEXT NOT NULL, " +
+                        "`syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, " +
+                        "FOREIGN KEY(`investmentId`) REFERENCES `investments`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.exec(
+                    "CREATE INDEX IF NOT EXISTS `index_investment_sips_investmentId` ON `investment_sips` (`investmentId`)"
+                )
+                db.exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_investment_sips_syncId` ON `investment_sips` (`syncId`)"
+                )
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `investment_values` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`investmentId` INTEGER NOT NULL, `value` REAL NOT NULL, `asOf` TEXT NOT NULL, " +
+                        "`createdAt` TEXT NOT NULL, `syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, " +
+                        "FOREIGN KEY(`investmentId`) REFERENCES `investments`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.exec(
+                    "CREATE INDEX IF NOT EXISTS `index_investment_values_investmentId` ON `investment_values` (`investmentId`)"
+                )
+                db.exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_investment_values_syncId` ON `investment_values` (`syncId`)"
+                )
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `subscription_overrides` (" +
+                        "`key` TEXT NOT NULL, `status` TEXT NOT NULL, `period` TEXT, `displayName` TEXT, " +
+                        "`updatedAt` TEXT NOT NULL, `syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, " +
+                        "PRIMARY KEY(`key`))"
+                )
+                db.exec(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_subscription_overrides_syncId` " +
+                        "ON `subscription_overrides` (`syncId`)"
+                )
+                db.exec("ALTER TABLE settings ADD COLUMN showInvestments INTEGER NOT NULL DEFAULT 1")
+                db.exec("ALTER TABLE settings ADD COLUMN showSubscriptions INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         internal val MIGRATIONS: Array<Migration>
             get() = arrayOf(
                 MIGRATION_2_3,
@@ -282,7 +374,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_15_16,
                 MIGRATION_16_17,
                 MIGRATION_17_18,
-                MIGRATION_18_19
+                MIGRATION_18_19,
+                MIGRATION_19_20
             )
 
         /** Seeds a new database and keeps the sync triggers installed. Tests add it too. */

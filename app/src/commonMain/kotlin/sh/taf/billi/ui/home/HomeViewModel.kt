@@ -31,6 +31,8 @@ class HomeViewModel(
     categoryRepository: CategoryRepository,
     transactionRepository: TransactionRepository,
     debtRepository: DebtRepository,
+    investmentRepository: sh.taf.billi.data.repository.InvestmentRepository,
+    subscriptionRepository: sh.taf.billi.data.repository.SubscriptionRepository,
     settingsRepository: SettingsRepository,
     private val navigator: AppNavigator,
     private val privacySession: PrivacySession
@@ -50,6 +52,12 @@ class HomeViewModel(
 
     val debtPeople: StateFlow<List<DebtPersonBalance>> = debtRepository.debtPeople
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val portfolio: StateFlow<sh.taf.billi.data.repository.Portfolio> = investmentRepository.portfolio
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), sh.taf.billi.ui.investments.InvestmentsViewModel.EMPTY)
+
+    val subscriptions: StateFlow<sh.taf.billi.data.repository.SubscriptionsState> = subscriptionRepository.state
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), sh.taf.billi.data.repository.SubscriptionsState())
 
     val balancesHidden: StateFlow<Boolean> = privacySession.balancesHidden
 

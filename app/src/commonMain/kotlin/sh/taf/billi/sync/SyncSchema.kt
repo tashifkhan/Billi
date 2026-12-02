@@ -87,7 +87,15 @@ object SyncSchema {
         ),
         // Two devices that add the same name get one person, not two.
         Table("debt_people", natural = { r -> "'person:' || lower(${r}name)" }),
-        Table("debt_entries", fks = mapOf("personId" to "debt_people"))
+        Table("debt_entries", fks = mapOf("personId" to "debt_people")),
+        // No natural id: two folios of one fund are two holdings, and a rename
+        // mustn't let a later holding of the old name take over this one's history.
+        Table("investments"),
+        Table("investment_entries", fks = mapOf("investmentId" to "investments")),
+        Table("investment_sips", fks = mapOf("investmentId" to "investments")),
+        Table("investment_values", fks = mapOf("investmentId" to "investments")),
+        // Keyed by currency and merchant, so two devices deciding about Netflix write one row.
+        Table("subscription_overrides", pk = "key", natural = { r -> "'sub:' || ${r}`key`" })
     )
 
     val TABLE_NAMES: Array<String> = TABLES.map { it.name }.toTypedArray()

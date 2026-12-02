@@ -55,6 +55,9 @@ import sh.taf.billi.ui.analytics.AnalysisScreen
 import sh.taf.billi.ui.budgets.BudgetsScreen
 import sh.taf.billi.ui.debts.DebtsScreen
 import sh.taf.billi.ui.debts.DebtsViewModel
+import sh.taf.billi.ui.investments.InvestmentsScreen
+import sh.taf.billi.ui.investments.InvestmentsViewModel
+import sh.taf.billi.ui.subscriptions.SubscriptionsScreen
 import sh.taf.billi.ui.home.HomeSummaryPane
 import sh.taf.billi.ui.home.RecordsScreen
 import sh.taf.billi.ui.platform.PageKeys
@@ -85,6 +88,7 @@ fun AppShell(
     viewModel: AppViewModel,
     smsViewModel: SmsViewModel = koinViewModel(),
     debtsViewModel: DebtsViewModel = koinViewModel(),
+    investmentsViewModel: InvestmentsViewModel = koinViewModel(),
     aiAddViewModel: AiAddViewModel = koinViewModel()
 ) {
     val currentTab by viewModel.currentTab.collectAsState()
@@ -93,6 +97,7 @@ fun AppShell(
     val settings by viewModel.settings.collectAsState()
     val navTabs by viewModel.navTabs.collectAsState()
     val openDebtPersonId by debtsViewModel.openDebtPersonId.collectAsState()
+    val openInvestmentId by investmentsViewModel.openId.collectAsState()
     val state = rememberShellState()
     // Each tab keeps its saved state (scroll positions, pager pages) while
     // it's off screen: on a phone a transaction or setting replaces the tabs,
@@ -129,6 +134,8 @@ fun AppShell(
             AppDestinations.BACKUP -> state.open(FullScreen.BACKUP)
             AppDestinations.ACCOUNTS -> viewModel.selectTab(AppTab.ACCOUNTS)
             AppDestinations.DEBTS -> viewModel.selectTab(AppTab.DEBTS)
+            AppDestinations.INVESTMENTS -> viewModel.selectTab(AppTab.INVESTMENTS)
+            AppDestinations.SUBSCRIPTIONS -> viewModel.selectTab(AppTab.SUBSCRIPTIONS)
             AppDestinations.HOME -> viewModel.selectTab(AppTab.HOME)
         }
         if (widgetDestination != null) viewModel.consumeWidgetDestination()
@@ -352,7 +359,8 @@ fun AppShell(
                                 onOpenSmsSetup = { state.open(FullScreen.SMS_SETUP) },
                                 onAdd = { sheet -> state.open(sheet) },
                                 // Side by side, the list of people is still showing.
-                                debtPersonOpen = openDebtPersonId != null && !wide
+                                debtPersonOpen = openDebtPersonId != null && !wide,
+                                investmentOpen = openInvestmentId != null && !wide
                             )
                             }
                         }
@@ -578,6 +586,8 @@ private fun TabContent(
         AppTab.BUDGETS -> BudgetsScreen()
         AppTab.ACCOUNTS -> AccountsScreen()
         AppTab.DEBTS -> DebtsScreen()
+        AppTab.INVESTMENTS -> InvestmentsScreen()
+        AppTab.SUBSCRIPTIONS -> SubscriptionsScreen()
         AppTab.MORE -> MoreScreen(
             hiddenTabs = AppTab.entries.filter { it !in navTabs },
             onOpenTab = viewModel::selectTab,

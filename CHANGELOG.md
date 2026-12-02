@@ -2,6 +2,33 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.1.0
+
+### Investments
+
+- A new Investments tab for Indian holdings: stocks, mutual funds, EPF, PPF, NPS, FDs, bonds, gold, crypto and anything else.
+- Add a lump sum, or start a SIP that runs like a subscription. Billi files each month's installment on its due date and links it to the matching bank debit when one shows up within a few days.
+- Spending filed under the Investments category that no holding has claimed waits in a banner at the top, so you can file each payment under a holding.
+- Update a holding's value any time. EPF, PPF and FDs can grow at their interest rate instead.
+- The portfolio card shows what everything is worth, what you put in, and your return. The yearly return (XIRR) appears once your money has been in for about three months.
+- A Performance chart, on the tab and on each holding, draws value against money in over 1M, 6M, 1Y, 3Y or all time. Tap a day to read both.
+- An allocation bar shows the split by kind, and upcoming SIPs sit in a row with how far along each one is.
+
+### Subscriptions
+
+- A new Subscriptions tab finds repeating charges in your transactions, such as Netflix, Spotify or a phone plan, and asks you to confirm each one.
+- Each plan shows what it costs a month and a year, when it renews next, and a strip of the months it charged. Rename it, change how often it renews, or mark it ended.
+- Statement imports flag the rows that look recurring.
+
+### Home
+
+- Investments and Subscriptions cards on Home, each with an arrow that opens the full breakdown. Turn either one off under Appearance.
+
+### Look and feel
+
+- Logos for about 230 merchants, banks and apps appear next to their transactions and subscriptions.
+- Billi the cat has 14 moods with their own animations. It waves on the welcome screen, thinks while a statement is read, celebrates when the import finishes, and drops a coin in its wallet on an empty Investments tab. Tap it for a wink. It stays still when animations are off.
+
 ## 2.0.6
 
 - Swipe back on Android to preview the screen you're returning to from a transaction, settings, an analytics group, or a person's debt page.

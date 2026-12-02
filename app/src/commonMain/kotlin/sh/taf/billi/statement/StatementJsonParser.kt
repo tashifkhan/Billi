@@ -97,7 +97,8 @@ object StatementJsonParser {
             currency = currency,
             reference = reference,
             rawLine = rawLine,
-            categoryName = category
+            categoryName = category,
+            recurring = obj.optBoolean("recurring")
         )
     }
 

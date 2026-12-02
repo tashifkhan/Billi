@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.statement
 
+import sh.taf.billi.ui.components.BilliMascot
+import androidx.compose.ui.unit.dp
+import sh.taf.billi.ui.components.BilliMood
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,11 +54,7 @@ internal fun StatementSuccessContent(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                BilliMascot(mood = BilliMood.Celebrating, size = 64.dp, animate = true)
                 Column {
                     Text(
                         "Import complete",
@@ -112,11 +111,7 @@ internal fun StatementErrorContent(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                 verticalAlignment = Alignment.Top
             ) {
-                Icon(
-                    Icons.Rounded.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onErrorContainer
-                )
+                BilliMascot(mood = BilliMood.Oops, size = 64.dp, animate = true)
                 Column {
                     Text(
                         "Could not import",

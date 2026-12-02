@@ -6,7 +6,7 @@ import sh.taf.billi.core.AppTab
 /**
  * Where the app is, as the web build writes it in the address bar:
  *
- * - `""` is Home, `analytics`, `budgets`, `accounts`, `debts` and `more` the other tabs
+ * - `""` is Home, `analytics`, `budgets`, `accounts`, `debts`, `investments`, `subscriptions` and `more` the other tabs
  * - `settings/backup`, `settings/ai` and the rest are the full-screen settings
  * - `transactions/42` is one transaction
  *

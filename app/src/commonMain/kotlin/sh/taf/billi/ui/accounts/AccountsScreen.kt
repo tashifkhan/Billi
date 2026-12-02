@@ -1,8 +1,9 @@
 package sh.taf.billi.ui.accounts
 
+import sh.taf.billi.ui.components.BilliMascot
+import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.sms.smsImportSupported
 
-import sh.taf.billi.ui.components.BilliMood
 import androidx.compose.foundation.layout.Column
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +66,7 @@ fun AccountsScreen(viewModel: AccountsViewModel = koinViewModel()) {
         if (accounts.isEmpty()) {
             EmptyState(
                 title = "No accounts",
-                mood = BilliMood.Curious,
+                mood = BilliMood.Adding,
                 subtitle = if (smsImportSupported) {
                     "Accounts appear here after your first SMS scan or import"
                 } else {
