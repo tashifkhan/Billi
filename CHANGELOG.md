@@ -2,6 +2,10 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.1.1
+
+- Brand logos now show on transactions: in every transaction list, at the top of a transaction's page, and next to merchants in Analytics. Merchants without a logo keep their category icon.
+
 ## 2.1.0
 
 ### Investments

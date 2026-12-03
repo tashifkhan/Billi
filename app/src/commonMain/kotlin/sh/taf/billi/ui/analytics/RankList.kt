@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -154,7 +155,11 @@ private fun RankAvatar(rank: RankItem, container: Color, content: Color, size: D
 
 @Composable
 internal fun GroupAvatar(label: String, iconName: String?, colorHex: String?, accent: Color, size: Dp) {
-    if (iconName != null) {
+    // A merchant or account Billi has a logo for shows the logo.
+    val logo = remember(label, iconName) { if (iconName == null) sh.taf.billi.ui.components.BrandLogos.find(label) else null }
+    if (logo != null) {
+        sh.taf.billi.ui.components.BrandLogoBadge(logo, size)
+    } else if (iconName != null) {
         CategoryBadge(iconName = iconName, categoryName = label, colorHex = colorHex, size = size)
     } else {
         Box(

@@ -142,7 +142,8 @@ fun TransactionRow(
                         iconName = tx.categoryIcon,
                         categoryName = tx.categoryName,
                         colorHex = tx.categoryColor,
-                        size = 42.dp
+                        size = 42.dp,
+                        merchant = tx.merchantName
                     )
                 }
             }
