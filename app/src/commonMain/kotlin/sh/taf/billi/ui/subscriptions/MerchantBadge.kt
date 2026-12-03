@@ -82,14 +82,7 @@ internal fun brandColor(name: String): Color? {
 internal fun MerchantBadge(name: String, size: Int = 48) {
     val logo = remember(name) { BrandLogos.find(name) }
     if (logo != null) {
-        // The marks are square artwork with their own background; white shows
-        // through the few with transparent corners.
-        Image(
-            painter = painterResource(logo),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(size.dp).clip(LocalBadgeShape.current).background(Color.White)
-        )
+        sh.taf.billi.ui.components.BrandLogoBadge(logo, size.dp)
         return
     }
     val brand = brandColor(name)

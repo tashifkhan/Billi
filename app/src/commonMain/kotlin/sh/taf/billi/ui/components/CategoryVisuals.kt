@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -145,15 +146,24 @@ object CategoryVisuals {
         }
 }
 
-/** Circular tinted badge with the category's icon. */
+/**
+ * Tinted badge with the category's icon. Given a [merchant] Billi has a logo
+ * for (Blinkit, Swiggy, a bank), the logo shows instead.
+ */
 @Composable
 fun CategoryBadge(
     iconName: String?,
     categoryName: String,
     colorHex: String?,
     modifier: Modifier = Modifier,
-    size: Dp = 44.dp
+    size: Dp = 44.dp,
+    merchant: String? = null
 ) {
+    val logo = remember(merchant) { merchant?.let { BrandLogos.find(it) } }
+    if (logo != null) {
+        BrandLogoBadge(logo, size, modifier)
+        return
+    }
     val tint = CategoryVisuals.color(colorHex)
         ?: MaterialTheme.colorScheme.primaryContainer
     Box(

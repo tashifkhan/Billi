@@ -254,6 +254,7 @@ fun TransactionDetailScreen(
                         categoryIcon = current.categoryIcon,
                         categoryName = current.categoryName,
                         categoryColor = current.categoryColor,
+                        merchant = current.merchantName,
                         displayTitle = current.merchantName?.takeIf { it.isNotBlank() }
                             ?: Markdown.plainText(current.note).ifBlank { current.categoryName },
                         isIncome = isIncome,

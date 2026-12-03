@@ -32,6 +32,7 @@ internal fun TransactionHeroCard(
     categoryIcon: String,
     categoryName: String,
     categoryColor: String,
+    merchant: String?,
     displayTitle: String,
     isIncome: Boolean,
     sourceLabel: String,
@@ -56,7 +57,8 @@ Card(
             iconName = categoryIcon,
             categoryName = categoryName,
             colorHex = categoryColor,
-            size = 64.dp
+            size = 64.dp,
+            merchant = merchant
         )
         Spacer(Modifier.height(MaterialTheme.spacing.small))
         Text(

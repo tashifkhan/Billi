@@ -1,6 +1,17 @@
 package sh.taf.billi.ui.components
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
  * Finds a merchant's brand mark, ported from PennyWise's BrandIcons lookup.
@@ -48,4 +59,19 @@ object BrandLogos {
         }
         return false
     }
+}
+
+/**
+ * A brand mark in the badge shape picked in Appearance. The marks are square
+ * artwork with their own background; white shows through the few with
+ * transparent corners.
+ */
+@Composable
+fun BrandLogoBadge(logo: DrawableResource, size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(logo),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.size(size).clip(LocalBadgeShape.current).background(Color.White)
+    )
 }
