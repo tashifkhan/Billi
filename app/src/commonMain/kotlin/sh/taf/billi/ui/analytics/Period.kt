@@ -34,12 +34,12 @@ internal class Period(
     init {
         when (kind) {
             AnalyticsPeriod.MONTH -> {
-                start.apply { midnight(); set(BilliCalendar.DAY_OF_MONTH, 1); add(BilliCalendar.MONTH, -offset) }
+                start.apply { timeInMillis = nowMillis; midnight(); set(BilliCalendar.DAY_OF_MONTH, 1); add(BilliCalendar.MONTH, -offset) }
                 end.timeInMillis = start.timeInMillis
                 end.add(BilliCalendar.MONTH, 1)
             }
             AnalyticsPeriod.YEAR -> {
-                start.apply { midnight(); set(BilliCalendar.DAY_OF_YEAR, 1); add(BilliCalendar.YEAR, -offset) }
+                start.apply { timeInMillis = nowMillis; midnight(); set(BilliCalendar.DAY_OF_YEAR, 1); add(BilliCalendar.YEAR, -offset) }
                 end.timeInMillis = start.timeInMillis
                 end.add(BilliCalendar.YEAR, 1)
             }
