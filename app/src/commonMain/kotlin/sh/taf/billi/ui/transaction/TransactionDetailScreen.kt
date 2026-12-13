@@ -97,9 +97,8 @@ fun TransactionDetailScreen(
     val isManual = current.source == "manual" || current.source == "assistant"
     // A notification keeps its text in smsBody too, so it shows and behaves like an SMS.
     val isSms = current.source == "sms" || current.source == "notification"
-    // A UPI or bank app may not name the account, so its rows can move to another one.
-    val accountEditable = isManual || current.source == "notification"
 
+    var type by remember(current.id, current.type) { mutableStateOf(current.type) }
     var selectedCategoryId by remember(current.id, current.categoryId) {
         mutableIntStateOf(current.categoryId)
     }
@@ -139,8 +138,15 @@ fun TransactionDetailScreen(
 
     val isIncome = current.type == "income"
 
-    val filteredCategories = categories.filter { it.type == current.type }
+    val filteredCategories = categories.filter { it.type == type }
         .ifEmpty { categories }
+
+    // Switching expense and income moves the category to one of the new type.
+    LaunchedEffect(type, filteredCategories) {
+        if (filteredCategories.none { it.id == selectedCategoryId }) {
+            filteredCategories.firstOrNull()?.let { selectedCategoryId = it.id }
+        }
+    }
 
     val displayDate = remember(year, month, day, hour, minute) {
         val cal = BilliCalendar.getInstance().apply {
@@ -179,9 +185,10 @@ fun TransactionDetailScreen(
     val editedDateKey = originalIso.take(16)
     val detailsChanged = title.trim() != current.merchantName.orEmpty() ||
         note.trim() != current.note ||
-        (isManual && parsedAmount != null && kotlin.math.abs(parsedAmount - current.amount) > 0.0001) ||
-        (isManual && editedDateKey != storedDateKey) ||
-        (accountEditable && selectedAccountId != current.accountId)
+        type != current.type ||
+        (parsedAmount != null && kotlin.math.abs(parsedAmount - current.amount) > 0.0001) ||
+        editedDateKey != storedDateKey ||
+        selectedAccountId != current.accountId
     val categoryChanged = selectedCategoryId != current.categoryId
     val merchantForMapping = title.trim()
     val selectedCategoryName = categories.firstOrNull { it.id == selectedCategoryId }?.name
@@ -196,6 +203,7 @@ fun TransactionDetailScreen(
         title = current.merchantName.orEmpty()
         note = current.note
         amountText = initialAmountText
+        type = current.type
         selectedCategoryId = current.categoryId
         selectedAccountId = current.accountId
         saveRename = false
@@ -339,8 +347,9 @@ fun TransactionDetailScreen(
                         .padding(bottom = MaterialTheme.spacing.large),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
                 ) {
+                    TransactionTypeChoice(type = type, onTypeChange = { type = it })
+
                     EditTextFields(
-                        isManual = isManual,
                         currency = currency,
                         amountText = amountText,
                         onAmountChange = { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
@@ -357,7 +366,7 @@ fun TransactionDetailScreen(
                         categories = filteredCategories,
                         selectedId = selectedCategoryId,
                         onSelect = { selectedCategoryId = it },
-                        type = current.type
+                        type = type
                     )
 
                     MarkdownField(
@@ -368,24 +377,20 @@ fun TransactionDetailScreen(
                         alwaysOpen = true
                     )
 
-                    if (isManual) {
-                        EditDateTimeRow(
-                            year = year,
-                            month = month,
-                            day = day,
-                            hour = hour,
-                            minute = minute,
-                            onPickDate = { showDatePicker = true },
-                            onPickTime = { showTimePicker = true }
-                        )
-                    }
-                    if (accountEditable) {
-                        AccountPicker(
-                            accounts = accounts.filter { it.type != UNASSIGNED_ACCOUNT_TYPE || it.id == current.accountId },
-                            selectedId = selectedAccountId,
-                            onSelect = { selectedAccountId = it }
-                        )
-                    }
+                    EditDateTimeRow(
+                        year = year,
+                        month = month,
+                        day = day,
+                        hour = hour,
+                        minute = minute,
+                        onPickDate = { showDatePicker = true },
+                        onPickTime = { showTimePicker = true }
+                    )
+                    AccountPicker(
+                        accounts = accounts.filter { it.type != UNASSIGNED_ACCOUNT_TYPE || it.id == current.accountId },
+                        selectedId = selectedAccountId,
+                        onSelect = { selectedAccountId = it }
+                    )
 
                     MerchantRuleToggles(
                         merchant = merchantForMapping,
@@ -418,7 +423,7 @@ fun TransactionDetailScreen(
                         }
                         Button(
                             onClick = {
-                                if (isManual && (parsedAmount == null || parsedAmount <= 0.0)) {
+                                if ((parsedAmount == null || parsedAmount <= 0.0)) {
                                     haptics.reject()
                                     viewModel.showSnackbar("Enter a valid amount")
                                     return@Button
@@ -431,9 +436,10 @@ fun TransactionDetailScreen(
                                     note = note,
                                     categoryId = selectedCategoryId,
                                     rememberMerchant = rememberCategory,
-                                    amount = if (isManual) parsedAmount else null,
-                                    transactionDate = if (isManual) originalIso else null,
-                                    accountId = if (accountEditable) selectedAccountId else null,
+                                    type = type,
+                                    amount = parsedAmount,
+                                    transactionDate = originalIso,
+                                    accountId = selectedAccountId,
                                     rememberRename = rememberRename
                                 )
                                 // Back to the transaction, which now shows what was saved.

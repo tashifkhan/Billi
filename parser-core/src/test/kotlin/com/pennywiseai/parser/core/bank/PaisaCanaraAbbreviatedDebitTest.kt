@@ -73,6 +73,19 @@ class PaisaCanaraAbbreviatedDebitTest {
     }
 
     @Test
+    fun `parses compact IMPS credit`() {
+        val body = "A/c XX270 Cr INR 1,00,000.00 on 30/11/26 from SITG FRANCE; IMPS: 633429019672; Bal INR 4,20,167.21-CanaraBank"
+        val parsed = requireNotNull(BankParserFactory.parse(body, "JD-CANBNK-S", timestamp))
+
+        assertEquals(BigDecimal("100000.00"), parsed.amount)
+        assertEquals(TransactionType.INCOME, parsed.type)
+        assertEquals("SITG FRANCE", parsed.merchant)
+        assertEquals("633429019672", parsed.reference)
+        assertEquals("270", parsed.accountLast4)
+        assertEquals(BigDecimal("420167.21"), parsed.balance)
+    }
+
+    @Test
     fun `does not parse Canara ATM usage notification as a transaction`() {
         val body = "Card ending 4395: Dear Customer, you have done 04 out of 06 free transactions at Canara ATMs in this month. Charges applicable beyond free transactions.-Canara Bank"
 

@@ -38,7 +38,7 @@ import sh.taf.billi.ui.components.SheetFieldCard
 import sh.taf.billi.ui.components.SheetToggleCard
 import sh.taf.billi.ui.theme.spacing
 
-/** Date and time cards for editing a manual transaction. [month] is zero-based. */
+/** Date and time cards for editing a transaction. [month] is zero-based. */
 @Composable
 internal fun EditDateTimeRow(
     year: Int,
@@ -152,10 +152,9 @@ internal fun DeleteTransactionDialog(
     )
 }
 
-/** Amount (manual entries only) and title fields on the detail screen. The note has its own Markdown card. */
+/** Amount and title fields on the detail screen. The note has its own Markdown card. */
 @Composable
 internal fun EditTextFields(
-    isManual: Boolean,
     currency: String,
     amountText: String,
     onAmountChange: (String) -> Unit,
@@ -164,21 +163,19 @@ internal fun EditTextFields(
     onNext: () -> Unit,
     onDone: () -> Unit
 ) {
-    if (isManual) {
-        OutlinedTextField(
-            value = amountText,
-            onValueChange = onAmountChange,
-            label = { Text("Amount") },
-            prefix = { Text(currency) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(onNext = { onNext() }),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
+    OutlinedTextField(
+        value = amountText,
+        onValueChange = onAmountChange,
+        label = { Text("Amount") },
+        prefix = { Text(currency) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal,
+            imeAction = ImeAction.Next
+        ),
+        keyboardActions = KeyboardActions(onNext = { onNext() }),
+        modifier = Modifier.fillMaxWidth()
+    )
 
     OutlinedTextField(
         value = title,
