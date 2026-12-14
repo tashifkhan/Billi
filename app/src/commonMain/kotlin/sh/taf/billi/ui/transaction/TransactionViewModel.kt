@@ -246,8 +246,8 @@ class TransactionViewModel(
 
     /**
      * Saves all edits from the detail screen in one write: title (merchant),
-     * note, category, and optionally amount/date/account for manual entries.
-     * [categoryId] of null means "leave category as is".
+     * note, category, type, amount, date and account. Any of these left null
+     * stays as stored. The category's type wins over [type] when both are set.
      */
     fun saveTransactionEdits(
         transactionId: Int,
@@ -255,6 +255,7 @@ class TransactionViewModel(
         note: String,
         categoryId: Int?,
         rememberMerchant: Boolean,
+        type: String? = null,
         amount: Double? = null,
         transactionDate: String? = null,
         accountId: Int? = null,
@@ -272,7 +273,7 @@ class TransactionViewModel(
                     merchantName = newTitle,
                     note = note.trim(),
                     categoryId = cat?.id ?: raw.categoryId,
-                    type = cat?.type ?: raw.type,
+                    type = cat?.type ?: type ?: raw.type,
                     amount = newAmount,
                     transactionDate = newDate,
                     accountId = newAccountId,

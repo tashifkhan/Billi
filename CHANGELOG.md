@@ -2,6 +2,11 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.1.2
+
+- Edit anything on any transaction. Rows from SMS, notifications and statements can now change their amount, date, time and account, like ones you typed in. Every transaction can switch between expense and income, and switching moves it to a category of the new type.
+- Canara Bank's short credit texts ("Cr INR ... from SENDER; IMPS: ...") are read as income, with the sender's name and the IMPS, NEFT or RTGS number.
+
 ## 2.1.1
 
 - Brand logos now show on transactions: in every transaction list, at the top of a transaction's page, and next to merchants in Analytics. Merchants without a logo keep their category icon.
