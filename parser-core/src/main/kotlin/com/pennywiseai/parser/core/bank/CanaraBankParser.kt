@@ -10,13 +10,13 @@ class CanaraBankParser : BaseIndianBankParser() {
 
     private companion object {
         val COMPACT_DEBIT_PATTERN = Regex(
-            """\bDr\.?\s*(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{2})?)\b""",
+            """\bDr\.?\s*(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)(?!\d)(?!\.\d)""",
             RegexOption.IGNORE_CASE
         )
 
-        // Paisa: compact credit form, e.g. "A/c XX270 Cr INR 1,00,000.00 on 30/11/26 from SITG FRANCE; IMPS: …"
+        // Compact credit form: "A/c XX1234 Cr INR 1,00,000.00 on 30/11/26 from ACME CORP; IMPS: 123456789012; Bal INR ..."
         val COMPACT_CREDIT_PATTERN = Regex(
-            """\bCr\.?\s*(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{2})?)\b""",
+            """\bCr\.?\s*(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)(?!\d)(?!\.\d)""",
             RegexOption.IGNORE_CASE
         )
     }
@@ -26,7 +26,7 @@ class CanaraBankParser : BaseIndianBankParser() {
     override fun canHandle(sender: String): Boolean {
         val normalizedSender = sender.uppercase()
         return normalizedSender.contains("CANBNK") ||
-                normalizedSender.contains("CANARA")
+            normalizedSender.contains("CANARA")
     }
 
     override fun extractAmount(message: String): BigDecimal? {
@@ -163,7 +163,7 @@ class CanaraBankParser : BaseIndianBankParser() {
             return match.groupValues[1]
         }
 
-        // Paisa: "; IMPS: 633429019672;" on compact credits
+        // Pattern: "; IMPS: 123456789012;" on compact credits
         Regex("""\b(?:IMPS|NEFT|RTGS)\s*:\s*(\w+)""", RegexOption.IGNORE_CASE).find(message)?.let { match ->
             return match.groupValues[1]
         }
@@ -179,6 +179,13 @@ class CanaraBankParser : BaseIndianBankParser() {
             return false
         }
 
+        // Skip credit card bill payment confirmations ("Payment of INR X received
+        // for CanaraBank CreditCard 1234") — a transfer from the user's own
+        // account, not income. Matches HDFC / ICICI.
+        if (lowerMessage.contains("received for canarabank creditcard")) {
+            return false
+        }
+
         // Defer to the base class first. It accepts the standard keyword forms
         // ("paid thru", "has been debited/credited") AND — importantly — rejects
         // OTP / promotional / payment-request / reminder messages. The previous
@@ -188,22 +195,11 @@ class CanaraBankParser : BaseIndianBankParser() {
             return true
         }
 
-        // The compact debit form ("Dr. INR 500") carries no standard keyword, so
-        // the base class drops it. Accept it here — but not when it appears
-        // inside an OTP / promotional body that merely quotes a "Dr. INR" figure.
-        if (COMPACT_DEBIT_PATTERN.containsMatchIn(message) || COMPACT_CREDIT_PATTERN.containsMatchIn(message)) {
-            val looksNonTransactional = lowerMessage.contains("otp") ||
-                lowerMessage.contains("one time password") ||
-                lowerMessage.contains("verification code") ||
-                lowerMessage.contains("offer") ||
-                lowerMessage.contains("discount") ||
-                lowerMessage.contains("win ") ||
-                lowerMessage.contains("has requested") ||
-                lowerMessage.contains("payment request")
-            return !looksNonTransactional
-        }
-
-        return false
+        // The compact forms ("Dr. INR 500" / "Cr INR 500") carry no standard keyword,
+        // so the base class drops them. Accept them here — but not inside an OTP /
+        // promo / reminder body that merely quotes such a figure (base-class guard).
+        return !isNonTransactionMessage(message) &&
+            (COMPACT_DEBIT_PATTERN.containsMatchIn(message) || COMPACT_CREDIT_PATTERN.containsMatchIn(message))
     }
 
     override fun extractTransactionType(message: String): TransactionType? {
@@ -218,6 +214,7 @@ class CanaraBankParser : BaseIndianBankParser() {
         if (COMPACT_DEBIT_PATTERN.containsMatchIn(message)) {
             return TransactionType.EXPENSE
         }
+
         if (COMPACT_CREDIT_PATTERN.containsMatchIn(message)) {
             return TransactionType.INCOME
         }
