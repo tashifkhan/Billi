@@ -2,6 +2,14 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.1.3
+
+- SBI Card autopay charges are saved once. The bank sends two texts for each one, and Billi used to save both. The next SMS scan also removes the second row from charges it already saved twice, unless you edited both.
+- SBI Card's autopay texts no longer need the AI reader.
+- Subscriptions suggests a plan after one charge when the bank's message calls it autopay, or when it's a known service such as Claude, ChatGPT or Netflix. It used to wait for three equal charges.
+- Run-together names such as "ANTHROPICCLAUDESUB" show as "Claude" in Subscriptions.
+- Fewer wrong suggestions: payments with no merchant name, and two food orders that happened to be six months apart, are left out.
+
 ## 2.1.2
 
 - Edit anything on any transaction. Rows from SMS, notifications and statements can now change their amount, date, time and account, like ones you typed in. Every transaction can switch between expense and income, and switching moves it to a category of the new type.
