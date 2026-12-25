@@ -26,6 +26,8 @@ Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each v
 - Subscriptions suggests a plan after one charge when the bank's message calls it autopay, or when it's a known service such as Claude, ChatGPT or Netflix. It used to wait for three equal charges.
 - Run-together names such as "ANTHROPICCLAUDESUB" show as "Claude" in Subscriptions.
 - Fewer wrong suggestions: payments with no merchant name, and two food orders that happened to be six months apart, are left out.
+- Reads more banks: Banque Misr, QNB, Doha Bank, Hatton National Bank, Bank of Ceylon, Fineco and PayZapp Wallet.
+- Parser fixes from PennyWise for SBI IMPS payers, Canara, Axis, HDFC, ICICI, IndusInd, Slice, Standard Chartered, WBSCBL and several Gulf and Egyptian banks.
 
 ## 2.1.2
 
