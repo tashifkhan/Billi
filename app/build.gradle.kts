@@ -170,8 +170,8 @@ android {
         applicationId = "sh.taf.billi"
         minSdk = 24
         targetSdk = 36
-        versionCode = 29
-        versionName = "2.1.2"
+        versionCode = 30
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
