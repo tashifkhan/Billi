@@ -21,7 +21,9 @@ data class Charge(
     val bankName: String? = null,
     val merchant: String? = null,
     val accountLast4: String? = null,
-    val reference: String? = null
+    val reference: String? = null,
+    /** Set when the message is one of the pair SBI Card sends per autopay charge. */
+    val autopay: AutopayAlert? = null
 )
 
 /**
@@ -32,7 +34,8 @@ data class Charge(
  * Built on PennyWise's TransactionDeduplication: a shared 12-digit UPI reference
  * is the strongest proof, then bank + merchant inside a short window. Two charges
  * from the same channel are never merged on looks alone: two equal coffees a
- * minute apart are two coffees.
+ * minute apart are two coffees. The exception is an [AutopayAlert] pair, two
+ * differently worded texts a bank sends for one autopay charge.
  */
 object CrossChannelDedup {
 
@@ -57,6 +60,9 @@ object CrossChannelDedup {
 
     /** A UPI app notification can lead or trail the bank SMS by several minutes. */
     const val PAYMENT_APP_WINDOW_MS = 15 * 60_000L
+
+    /** Both autopay texts leave together; the slack is for a slow carrier. */
+    const val AUTOPAY_WINDOW_MS = 15 * 60_000L
 
     /** A shared transaction reference can match across a longer carrier delay. */
     const val REFERENCE_WINDOW_MS = 24 * 60 * 60_000L
@@ -93,7 +99,7 @@ object CrossChannelDedup {
             if (upiReference.matches(inRef) && upiReference.matches(oldRef)) return Verdict.DISTINCT
         }
 
-        if (incoming.channel == existing.channel) return Verdict.DISTINCT
+        if (incoming.channel == existing.channel) return autopayPair(incoming, existing, gap)
 
         val paymentApp = incoming.channel == Channel.PAYMENT_APP || existing.channel == Channel.PAYMENT_APP
         if (paymentApp) {
@@ -107,6 +113,19 @@ object CrossChannelDedup {
         if (!incoming.bankName.equals(existing.bankName, ignoreCase = true)) return Verdict.DISTINCT
         if (!merchantsMatch(incoming.merchant, existing.merchant)) return Verdict.DISTINCT
         return sameCharge(incoming, existing)
+    }
+
+    /**
+     * One [AutopayAlert] of each kind is one charge. The debit text always ends up
+     * as the saved row, so two charges at one price still make two rows: a second
+     * debit text has its own reference and never matches the first.
+     */
+    private fun autopayPair(incoming: Charge, existing: Charge, gap: Long): Verdict {
+        if (incoming.autopay == null || existing.autopay == null || incoming.autopay == existing.autopay) return Verdict.DISTINCT
+        if (gap > AUTOPAY_WINDOW_MS) return Verdict.DISTINCT
+        if (!incoming.bankName.equals(existing.bankName, ignoreCase = true)) return Verdict.DISTINCT
+        if (!merchantsMatch(incoming.merchant, existing.merchant)) return Verdict.DISTINCT
+        return if (incoming.autopay == AutopayAlert.DEBIT) Verdict.ENRICH_EXISTING else Verdict.DUPLICATE
     }
 
     /** First match among [existing], with ENRICH_EXISTING preferred over DUPLICATE. */

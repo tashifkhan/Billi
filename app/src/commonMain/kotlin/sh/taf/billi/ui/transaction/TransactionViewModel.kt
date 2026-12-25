@@ -19,6 +19,7 @@ import sh.taf.billi.data.repository.DebtShare
 import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.data.repository.TransactionRepository
 import sh.taf.billi.data.repository.nowIso
+import sh.taf.billi.ui.rules.RulePrompts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +37,7 @@ class TransactionViewModel(
     private val debtRepository: DebtRepository,
     settingsRepository: SettingsRepository,
     private val navigator: AppNavigator,
+    private val rulePrompts: RulePrompts,
     private val snackbarManager: SnackbarManager
 ) : ViewModel() {
 
@@ -106,12 +108,7 @@ class TransactionViewModel(
             if (rememberMerchant && merchant != null) {
                 val cat = categoryRepository.getCategoryById(categoryId)
                 if (cat != null) {
-                    categoryRepository.saveMerchantMapping(
-                        merchantName = merchant,
-                        categoryName = cat.name,
-                        categoryType = type,
-                        applyToPast = false
-                    )
+                    categoryRepository.rules.saveCategory(merchant, cat.name, type)
                 }
             }
             showSnackbar("Transaction saved")
@@ -158,17 +155,13 @@ class TransactionViewModel(
                     categoryId = categoryId,
                     type = cat.type,
                     updatedAt = nowIso()
-                )
+                ).markEdits(raw)
             )
             val merchant = raw.merchantName?.trim().orEmpty()
             if (rememberMerchant && merchant.isNotEmpty()) {
-                categoryRepository.saveMerchantMapping(
-                    merchantName = merchant,
-                    categoryName = cat.name,
-                    categoryType = cat.type,
-                    applyToPast = true
-                )
+                val rule = categoryRepository.rules.saveCategory(merchant, cat.name, cat.type)
                 showSnackbar("Category updated · always use for $merchant")
+                rulePrompts.askAboutPast(listOfNotNull(rule))
             } else {
                 showSnackbar("Category updated")
             }
@@ -189,7 +182,7 @@ class TransactionViewModel(
             val edited = originals.map { change(it) }
                 .zip(originals)
                 .filter { (new, old) -> new != old }
-                .map { (new, _) -> new.copy(updatedAt = now) }
+                .map { (new, old) -> new.copy(updatedAt = now, rawMerchant = old.bankMerchant()).markEdits(old) }
             if (edited.isEmpty()) {
                 showSnackbar("Nothing to change")
                 return@launch
@@ -231,6 +224,10 @@ class TransactionViewModel(
             showSnackbar("Deleted ${plural(removed, "transaction")}")
         }
     }
+
+    /** What the bank called this merchant. Rows saved before that was kept still show it, until edited. */
+    private fun Transaction.bankMerchant(): String? =
+        rawMerchant ?: merchantName.takeIf { source != "manual" && source != "assistant" }
 
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
@@ -277,8 +274,9 @@ class TransactionViewModel(
                     amount = newAmount,
                     transactionDate = newDate,
                     accountId = newAccountId,
+                    rawMerchant = raw.bankMerchant(),
                     updatedAt = nowIso()
-                )
+                ).markEdits(raw)
             )
             // Moved off an app's holding account: drop it once nothing waits there.
             if (newAccountId != raw.accountId) {
@@ -289,16 +287,10 @@ class TransactionViewModel(
             val merchant = newTitle.orEmpty()
             val oldName = raw.merchantName?.trim().orEmpty()
             val renamed = rememberRename && merchant.isNotEmpty() && oldName.isNotEmpty() && oldName != merchant
-            // The rename first, so past rows carry the new name before the category rule matches it.
-            if (renamed) categoryRepository.saveMerchantRename(oldName, merchant, applyToPast = true)
-            if (rememberMerchant && merchant.isNotEmpty() && cat != null) {
-                categoryRepository.saveMerchantMapping(
-                    merchantName = merchant,
-                    categoryName = cat.name,
-                    categoryType = cat.type,
-                    applyToPast = true
-                )
-            }
+            val saved = listOfNotNull(
+                if (renamed) categoryRepository.rules.saveRename(raw.bankMerchant() ?: oldName, merchant) else null,
+                if (rememberMerchant && cat != null) categoryRepository.rules.saveCategory(merchant, cat.name, cat.type) else null
+            )
             showSnackbar(
                 when {
                     renamed && rememberMerchant && cat != null ->
@@ -309,6 +301,8 @@ class TransactionViewModel(
                     else -> "Transaction updated"
                 }
             )
+            // Payments already here only change if the user says so.
+            rulePrompts.askAboutPast(saved)
         }
     }
 }

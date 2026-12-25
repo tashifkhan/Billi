@@ -375,6 +375,42 @@ class NotificationCoreTest {
         )
     }
 
+    private val debitText = "Transaction Successful! Rs.1,499.00 has been debited to your SBI Credit Card XX1234 against recurring e-mandate registered by you at merchant site. Details: Merchant: EXAMPLESTREAMSUB SiHub ID: AbCdEF1GhI Trxn. Ref. No.: 123456789012345 Date: 05-Nov-2026. Time: 10:20:30 Manage E-mandate at www.sbicard.com/emandates or call us at 18000000000 for any grievances. TnC apply"
+    private val noOtpText = "Trxn. of Rs.1,499.00 done on your credit card ending 1234 without effecting add'nl factor of authentication mandated by RBI, at EXAMPLESTREAMSUB on 5 Nov 26 . If this Trxn. wasn't done by you, click https://sbicard.com/DisputeRaise - SBI Card"
+
+    private fun autopay(text: String, at: Long = 0L, ref: String? = null, merchant: String? = "Examplestreamsub", last4: String? = "1234", bank: String? = "State Bank of India") =
+        charge(Channel.SMS, at = at, amount = 1499.0, bank = bank, merchant = merchant, last4 = last4, ref = ref)
+            .copy(autopay = AutopayAlert.of(text))
+
+    @Test
+    fun readsBothAutopayTexts() {
+        assertEquals(AutopayAlert.DEBIT, AutopayAlert.of(debitText))
+        assertEquals(AutopayAlert.NO_OTP, AutopayAlert.of(noOtpText))
+        assertNull(AutopayAlert.of("Rs.259.00 spent on your SBI Credit Card ending with 1234 at SHOP on 15Jan26."))
+        assertNull(AutopayAlert.of(null))
+    }
+
+    @Test
+    fun theTwoAutopayTextsAreOneCharge() {
+        val debit = autopay(debitText, ref = "123456789012345")
+        val alert = autopay(noOtpText, at = 5_000L)
+        assertEquals(CrossChannelDedup.Verdict.DUPLICATE, CrossChannelDedup.verdict(alert, debit))
+        assertEquals(CrossChannelDedup.Verdict.ENRICH_EXISTING, CrossChannelDedup.verdict(debit, alert))
+    }
+
+    @Test
+    fun autopayTextsOnlyPairForTheSameCharge() {
+        val debit = autopay(debitText, ref = "123456789012345")
+        fun distinct(other: Charge) = assertEquals(CrossChannelDedup.Verdict.DISTINCT, CrossChannelDedup.verdict(other, debit))
+        distinct(autopay(debitText, at = 5_000L, ref = "123456789011499"))
+        distinct(autopay(noOtpText, at = CrossChannelDedup.AUTOPAY_WINDOW_MS + 1))
+        distinct(autopay(noOtpText, merchant = "Other Shop"))
+        distinct(autopay(noOtpText, last4 = "9999"))
+        distinct(autopay(noOtpText, bank = "HDFC Bank"))
+        // Two charges without an OTP and no mandate are two charges.
+        assertEquals(CrossChannelDedup.Verdict.DISTINCT, CrossChannelDedup.verdict(autopay(noOtpText), autopay(noOtpText, at = 5_000L)))
+    }
+
     @Test
     fun manualEntriesAreLeftAlone() {
         assertEquals(

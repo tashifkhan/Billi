@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
+import sh.taf.billi.sms.CategoryMapping
 
 /*
  * Detection rules ported from PennyWise's RecurringSuggestions and RecurringCharge
@@ -50,7 +51,21 @@ data class DetectorCharge(
     val categoryName: String?,
     /** "expense", "income", ... Only "expense" counts. */
     val type: String,
+    /** The bank's message says the charge was an autopay or e-mandate debit. */
+    val autopay: Boolean = false,
 )
+
+/** Why a merchant counts as a subscription. */
+enum class SubscriptionEvidence {
+    /** Charges a cycle apart at a steady amount. */
+    PATTERN,
+
+    /** The bank called the newest charge an autopay debit. One is enough. */
+    AUTOPAY,
+
+    /** A service that only bills as a subscription ([SubscriptionService]). One is enough. */
+    KNOWN_SERVICE,
+}
 
 data class DetectedSubscription(
     /** "CURRENCY|merchantKey", what a dismissal or a confirmed plan stores. */
@@ -71,6 +86,7 @@ data class DetectedSubscription(
     val charges: List<DetectorCharge>,
     /** The newest matched charge's category. */
     val categoryName: String?,
+    val evidence: SubscriptionEvidence = SubscriptionEvidence.PATTERN,
 )
 
 /**
@@ -84,6 +100,11 @@ data class DetectedSubscription(
  *    variable bill (utilities, phone), monthly only;
  *  - a newest charge recent enough that the next one isn't overdue by more than
  *    the cadence's stale window.
+ *
+ * Billi: a merchant with no pattern yet still counts when its newest charge was
+ * an autopay debit or it is a known subscription service. A new plan has one
+ * charge, and a dollar price moves more than 5% with the exchange rate, so
+ * waiting for three equal charges hid exactly the plans people ask about.
  */
 object SubscriptionDetector {
 
@@ -106,6 +127,15 @@ object SubscriptionDetector {
      * phone or mobile counts too (see [isVariable]).
      */
     val VARIABLE_CATEGORIES: Set<String> = setOf("Bills & Utilities")
+
+    /** Categories that autopay doesn't turn into a subscription: tracked elsewhere, or not a plan. */
+    private val NEVER = setOf("Investments", "Credit Card Payment", "Tax", "Bank Charges", "UPI Transfer")
+
+    /** What an import saves when the message names nobody. Its charges are unrelated. */
+    private const val UNKNOWN_MERCHANT_KEY = "unknownmerchant"
+
+    /** Two charges are thin evidence, so they have to match almost to the rupee. */
+    private const val PAIR_TOLERANCE = 0.01
 
     private const val SAME_AMOUNT_TOLERANCE = 0.05
     private const val VARIABLE_TOLERANCE = 0.25
@@ -141,14 +171,33 @@ object SubscriptionDetector {
         ignoredKeys: Set<String> = emptySet(),
     ): List<DetectedSubscription> = groups(charges)
         .filterKeys { it !in ignoredKeys }
-        .mapNotNull { (key, rows) ->
-            val newest = rows.first()
-            if (isExcluded(newest.charge.categoryName)) return@mapNotNull null
-            val found = findSeries(rows, today, variable = isVariable(newest.charge.categoryName), strict = true)
-                ?: return@mapNotNull null
-            build(key, found.first.period, found.second, today)
-        }
+        .filterKeys { !it.endsWith("|$UNKNOWN_MERCHANT_KEY") }
+        .mapNotNull { (key, rows) -> patternOf(key, rows, today) ?: evidenceOf(key, rows, today) }
         .sortedWith(compareBy({ it.nextDueOn }, { it.key }))
+
+    private fun patternOf(key: String, rows: List<Row>, today: LocalDate): DetectedSubscription? {
+        val category = rows.first().charge.categoryName
+        if (isExcluded(category)) return null
+        val (cadence, payments) = findSeries(rows, today, variable = isVariable(category), strict = true) ?: return null
+        // "Zomatolimited" lands in Other, but two food orders months apart are still food.
+        if (payments.size == 2 && isUnsorted(category) && isExcluded(CategoryMapping.getCategory(rows.first().charge.merchant))) return null
+        return build(key, cadence.period, payments, today)
+    }
+
+    /** One charge that says what it is: an autopay debit or a known service, recent enough to be live. */
+    private fun evidenceOf(key: String, rows: List<Row>, today: LocalDate): DetectedSubscription? {
+        val newest = rows.first().charge
+        if (NEVER.any { it.equals(newest.categoryName?.trim(), ignoreCase = true) }) return null
+        val evidence = when {
+            newest.autopay -> SubscriptionEvidence.AUTOPAY
+            SubscriptionService.find(newest.merchant) != null -> SubscriptionEvidence.KNOWN_SERVICE
+            else -> return null
+        }
+        val guess = describe(key, rows, today)
+        val grace = CADENCES.first { it.period == guess.period }.graceDays
+        if (today > guess.period.advance(guess.lastChargedOn).plus(grace, DateTimeUnit.DAY)) return null
+        return guess.copy(evidence = evidence)
+    }
 
     /**
      * Best effort for a merchant the user confirmed: no category, stale or count
@@ -161,6 +210,10 @@ object SubscriptionDetector {
             compareBy<Map.Entry<String, List<Row>>> { it.value.first().dateTime }
                 .thenBy { it.value.first().charge.transactionId },
         ) ?: return null
+        return describe(key, rows, today)
+    }
+
+    private fun describe(key: String, rows: List<Row>, today: LocalDate): DetectedSubscription {
         val newest = rows.first()
         findSeries(rows, today, variable = isVariable(newest.charge.categoryName), strict = false)
             ?.let { (cadence, payments) -> return build(key, cadence.period, payments, today) }
@@ -199,6 +252,8 @@ object SubscriptionDetector {
     private fun isExcluded(category: String?): Boolean =
         normalized(category).let { name -> name.isNotEmpty() && EXCLUDED_CATEGORIES.any { it.lowercase() == name } }
 
+    private fun isUnsorted(category: String?): Boolean = normalized(category).let { it.isEmpty() || it == "other" }
+
     private fun isVariable(category: String?): Boolean {
         val name = normalized(category)
         if (name.isEmpty()) return false
@@ -208,6 +263,9 @@ object SubscriptionDetector {
     /** Within 5% of the larger amount, so sameAmount(a, b) == sameAmount(b, a). */
     private fun sameAmount(a: Double, b: Double): Boolean =
         abs(a - b) <= maxOf(a, b) * SAME_AMOUNT_TOLERANCE + EPSILON
+
+    private fun nearlyEqual(a: Double, b: Double): Boolean =
+        abs(a - b) <= maxOf(a, b) * PAIR_TOLERANCE + EPSILON
 
     /**
      * PennyWise's detectSeries. [strict] false (describe) drops the stale check
@@ -277,7 +335,9 @@ object SubscriptionDetector {
             }
             if (frequent) continue
             val needed = if (strict) cadence.minPayments else 2
-            if (payments.size >= needed) return cadence to payments
+            if (payments.size < needed) continue
+            if (strict && payments.size == 2 && !nearlyEqual(payments[0].charge.amount, payments[1].charge.amount)) continue
+            return cadence to payments
         }
         return null
     }

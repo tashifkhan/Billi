@@ -24,7 +24,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Edit
+import sh.taf.billi.ui.components.LocalMerchantIcons
+import sh.taf.billi.ui.components.SheetFieldCard
+import sh.taf.billi.ui.rules.IconSheet
+import sh.taf.billi.ui.rules.RuleEditor
+import sh.taf.billi.ui.rules.RulesViewModel
+import sh.taf.billi.ui.rules.blankRule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -112,6 +119,8 @@ fun TransactionDetailScreen(
     var editing by remember(current.id) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    var makingRule by remember(current.id) { mutableStateOf(false) }
+    var pickingIcon by remember(current.id) { mutableStateOf(false) }
     var smsExpanded by remember(current.id) { mutableStateOf(false) }
     var title by remember(current.id) { mutableStateOf(current.merchantName.orEmpty()) }
     var note by remember(current.id) { mutableStateOf(current.note) }
@@ -230,6 +239,28 @@ fun TransactionDetailScreen(
     PlatformBackHandler(onBack = onBack)
     InPlaceBackHandler(enabled = editing, onBack = stopEditing)
 
+    if (makingRule) {
+        val bankName = current.rawMerchant ?: current.merchantName.orEmpty()
+        RuleEditor(
+            initial = blankRule().copy(
+                merchantText = bankName,
+                setName = current.merchantName?.takeIf { it != bankName }
+            ),
+            onBack = { makingRule = false }
+        )
+        return
+    }
+    if (pickingIcon) {
+        val merchant = current.merchantName.orEmpty()
+        val rules: RulesViewModel = koinViewModel()
+        IconSheet(
+            hasIcon = LocalMerchantIcons.current.find(merchant) != null,
+            onPick = { icon, picture -> rules.setIcon(merchant, icon, picture); pickingIcon = false },
+            onDismiss = { pickingIcon = false },
+            viewModel = rules
+        )
+    }
+
     if (!editing) {
         // --- THE TRANSACTION, READ-ONLY. Tap a card or the button to edit. ---
         Box(modifier = Modifier.fillMaxSize()) {
@@ -268,7 +299,8 @@ fun TransactionDetailScreen(
                         isIncome = isIncome,
                         sourceLabel = sourceLabel,
                         currency = currency,
-                        amount = current.amount
+                        amount = current.amount,
+                        onIconClick = if (current.merchantName.isNullOrBlank()) null else ({ pickingIcon = true })
                     )
 
                     awaiting.firstOrNull { it.transaction.id == current.id }?.let { item ->
@@ -290,6 +322,22 @@ fun TransactionDetailScreen(
                     DescriptionCard(note = current.note, onClick = startEditing)
 
                     TransactionDetailsCard(rows = detailRows, onClick = startEditing)
+
+                    if (!current.merchantName.isNullOrBlank()) {
+                        SheetFieldCard(onClick = { makingRule = true }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.AutoFixHigh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Column(Modifier.padding(start = MaterialTheme.spacing.medium)) {
+                                    Text("Make a rule", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "Rename, sort or give an icon to payments like this one",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     if (isSms && !current.smsBody.isNullOrBlank()) {
                         SmsMessageCard(

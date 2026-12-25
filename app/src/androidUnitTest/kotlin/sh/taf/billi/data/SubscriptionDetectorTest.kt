@@ -241,6 +241,63 @@ class SubscriptionDetectorTest {
     }
 
     @Test
+    fun oneAutopayChargeIsEnough() {
+        val once = charge("Some New App", 849.50, "2026-11-20", category = "Other").copy(autopay = true)
+        val found = SubscriptionDetector.detect(listOf(once), today).single()
+        assertEquals(SubscriptionEvidence.AUTOPAY, found.evidence)
+        assertEquals(SubscriptionPeriod.MONTHLY, found.period)
+        assertEquals(LocalDate.parse("2026-12-20"), found.nextDueOn)
+
+        // The same charge without the bank's word for it is just a purchase.
+        assertTrue(SubscriptionDetector.detect(listOf(once.copy(autopay = false)), today).isEmpty())
+        // Cancelled: nothing since September.
+        assertTrue(SubscriptionDetector.detect(listOf(once.copy(date = "2026-09-20T09:00:00")), today).isEmpty())
+        // SIPs live on the Investments tab, and a dismissal sticks.
+        assertTrue(SubscriptionDetector.detect(listOf(once.copy(categoryName = "Investments")), today).isEmpty())
+        assertTrue(SubscriptionDetector.detect(listOf(once), today, setOf("INR|somenewapp")).isEmpty())
+    }
+
+    @Test
+    fun aKnownServiceNeedsNoPattern() {
+        // A month is missing and the dollar price moved, so no cadence fits.
+        val charges = series("Openaichatgptsubscr", 1999.0, "2026-09-12", "2026-11-12", category = "Shopping")
+        val found = SubscriptionDetector.detect(charges, today).single()
+        assertEquals(SubscriptionEvidence.KNOWN_SERVICE, found.evidence)
+        assertEquals("INR|openaichatgptsubscr", found.key)
+        assertEquals(SubscriptionPeriod.MONTHLY, found.period)
+    }
+
+    @Test
+    fun serviceNamesAreReadOutOfRunTogetherText() {
+        assertEquals("Claude", SubscriptionService.tidyName("Anthropicclaudesub"))
+        assertEquals("ChatGPT", SubscriptionService.tidyName("Openaichatgptsubscr"))
+        assertEquals("OpenCode", SubscriptionService.tidyName("Opencode"))
+        // Names a person typed, and names that only look close, stay as they are.
+        assertEquals("iCloud+ 50GB", SubscriptionService.tidyName("iCloud+ 50GB"))
+        assertEquals("Claudette Bakery", SubscriptionService.tidyName("Claudette Bakery"))
+        assertNull(SubscriptionService.find("Notional Traders"))
+        assertNull(SubscriptionService.find("Canvas Shoes"))
+        assertNull(SubscriptionService.find("Google Play"))
+    }
+
+    @Test
+    fun unknownMerchantsAndFoodInOtherNeverQualify() {
+        val nameless = series("Unknown Merchant", 199.0, "2025-11-20", "2026-11-20", category = "Other")
+        assertTrue(SubscriptionDetector.detect(nameless, today).isEmpty())
+        val food = series("Zomatolimited", 385.40, "2026-05-20", "2026-11-20", category = "Other")
+        assertTrue(SubscriptionDetector.detect(food, today).isEmpty())
+    }
+
+    @Test
+    fun twoChargesHaveToMatchClosely() {
+        fun yearly(second: Double) = listOf(
+            charge("Domain Co", 1000.0, "2025-11-20", "Other"), charge("Domain Co", second, "2026-11-20", "Other"),
+        )
+        assertEquals(1, SubscriptionDetector.detect(yearly(1005.0), today).size)
+        assertTrue(SubscriptionDetector.detect(yearly(1040.0), today).isEmpty())
+    }
+
+    @Test
     fun periodIdsRoundTrip() {
         SubscriptionPeriod.entries.forEach { assertEquals(it, SubscriptionPeriod.fromId(it.id)) }
         assertNull(SubscriptionPeriod.fromId("fortnightly"))

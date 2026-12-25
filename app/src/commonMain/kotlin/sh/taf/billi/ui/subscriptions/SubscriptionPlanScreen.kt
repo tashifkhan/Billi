@@ -5,6 +5,12 @@
 
 package sh.taf.billi.ui.subscriptions
 
+import sh.taf.billi.ui.theme.LocalBadgeShape
+import sh.taf.billi.ui.rules.RulesViewModel
+import sh.taf.billi.ui.rules.IconSheet
+import sh.taf.billi.ui.components.LocalMerchantIcons
+import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -189,10 +195,22 @@ private fun PeriodChips(selected: SubscriptionPeriod, onPick: (SubscriptionPerio
 }
 
 @Composable
-private fun Hero(currency: String, item: SubscriptionItem) {
+private fun Hero(currency: String, item: SubscriptionItem, rules: RulesViewModel = koinViewModel()) {
+    var pickingIcon by remember { mutableStateOf(false) }
+    if (pickingIcon) {
+        val merchant = item.detected.name
+        IconSheet(
+            hasIcon = LocalMerchantIcons.current.find(merchant) != null,
+            onPick = { icon, picture -> rules.setIcon(merchant, icon, picture); pickingIcon = false },
+            onDismiss = { pickingIcon = false },
+            viewModel = rules
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MerchantBadge(item.name, size = 56)
+            Box(Modifier.clip(LocalBadgeShape.current).clickable(onClickLabel = "Change icon") { pickingIcon = true }) {
+                MerchantBadge(item.name, size = 56, merchant = item.detected.name)
+            }
             Spacer(Modifier.width(MaterialTheme.spacing.medium))
             Column {
                 Text(

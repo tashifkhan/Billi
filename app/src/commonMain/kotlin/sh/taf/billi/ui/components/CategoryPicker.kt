@@ -47,7 +47,9 @@ fun CategoryPicker(
      * The type a category made from this picker gets. Null takes it from
      * [categories] when they all share one, and asks otherwise.
      */
-    type: String? = null
+    type: String? = null,
+    /** Shown while nothing is picked. */
+    placeholder: String = "Select category"
 ) {
     val selected = categories.firstOrNull { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
@@ -85,7 +87,7 @@ fun CategoryPicker(
     PickerCollapsedRow(
         modifier = modifier,
         label = label,
-        title = selected?.name ?: "Select category",
+        title = selected?.name ?: placeholder,
         subtitle = if (selected == null) "Tap to choose" else null,
         placeholder = selected == null,
         onClick = {

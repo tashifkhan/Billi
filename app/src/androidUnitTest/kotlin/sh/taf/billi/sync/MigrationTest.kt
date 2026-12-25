@@ -50,11 +50,12 @@ class MigrationTest {
         )
         // No DROP COLUMN before SQLite 3.35, so recreate each (still empty) table
         // from its own CREATE statement minus the version 10 columns.
-        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts|badgeShape|showInvestments|showSubscriptions)`(?:[^,)']|'[^']*')*""")
+        val added = Regex(""",\s*`(syncId|syncStamp|balanceAnchor|balanceAnchorAt|floatingNavBar|navBarLabels|navTabs|floatingNavLabels|floatingNavFrosted|aiEnabled|showCreditCards|showDebts|badgeShape|showInvestments|showSubscriptions|rawMerchant|manualFields)`(?:[^,)']|'[^']*')*""")
         // Tables added after 9 didn't exist yet.
         val laterTables = setOf(
             "debt_people", "debt_entries", "merchant_renames",
-            "investments", "investment_entries", "investment_sips", "investment_values", "subscription_overrides"
+            "investments", "investment_entries", "investment_sips", "investment_values", "subscription_overrides",
+            "rules", "merchant_images"
         )
         laterTables.forEach { raw.execSQL("DROP TABLE `$it`") }
         for (table in SyncSchema.TABLE_NAMES.filterNot { it in laterTables }) {
@@ -91,6 +92,7 @@ class MigrationTest {
         raw.execSQL("INSERT INTO accounts (id, name, type, openingBalance, currentBalance, icon, color, orderIndex, isDefault) VALUES (1, 'Cash', 'Cash', 100, 70, 'w', '#fff', 0, 0)")
         raw.execSQL("INSERT INTO accounts (id, name, type, openingBalance, currentBalance, icon, color, bankName, accountLast4, orderIndex, isDefault) VALUES (3, 'HDFC ····1234', 'Bank Account', 0, 4950, 'b', '#fff', 'HDFC Bank', '1234', 1, 0)")
         raw.execSQL("INSERT INTO accounts (id, name, type, openingBalance, currentBalance, icon, color, orderIndex, isDefault) VALUES (4, 'Wallet', 'Wallet', 0, 1234.5, 'w', '#fff', 2, 0)")
+        raw.execSQL("INSERT INTO merchant_mappings (merchantName, categoryName, categoryType, createdAt, updatedAt) VALUES ('Chaayos', 'Tea', 'expense', 'c', 'u')")
         fun tx(id: Int, account: Int, amount: Double, date: String, balanceAfter: Double? = null, hash: String? = null) =
             raw.execSQL(
                 "INSERT INTO transactions (id, amount, type, categoryId, accountId, note, transactionDate, createdAt, updatedAt, tags, source, currency, isDeleted, balanceAfter, transactionHash) " +
@@ -141,6 +143,9 @@ class MigrationTest {
         db.exec("INSERT INTO investments (name, kind, note, createdAt) VALUES ('PPFAS Flexi Cap', 'mutual_fund', '', 'c')")
         assertEquals(1L, db.long("SELECT COUNT(*) FROM investments WHERE syncId IS NOT NULL"))
         db.exec("DELETE FROM investments")
+        // 20 to 21: the category rule from 1.1.0 became a smart rule, and rows count as untouched.
+        assertEquals("Tea", syncId("SELECT setCategoryName FROM rules WHERE merchantText = 'Chaayos'"))
+        assertEquals(0L, db.long("SELECT COUNT(*) FROM transactions WHERE manualFields != ''"))
         db.sql { SyncEngine.clearAllOutbox(it) }
         db.exec("DELETE FROM sync_tombstones")
         assertEquals(0L, db.long("SELECT COUNT(*) FROM transactions WHERE syncId IS NULL"))
@@ -264,6 +269,17 @@ class MigrationTest {
                 ) VALUES (1, 'dark', '€', 0, 0, 1, 'dynamic', 123, 1, 1, 0, 'settings', 42)
                 """.trimIndent()
             )
+            for (table in listOf("rules", "merchant_images", "investments", "investment_entries", "investment_sips", "investment_values", "subscription_overrides")) {
+                raw.execSQL("DROP TABLE IF EXISTS `$table`")
+            }
+            val createTransactions = raw.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'transactions'", null)
+                .use { it.moveToFirst(); it.getString(0) }
+            val transactionIndexes = raw.rawQuery(
+                "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'transactions' AND sql IS NOT NULL", null
+            ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+            raw.execSQL("DROP TABLE transactions")
+            raw.execSQL(createTransactions.replace(Regex(""",\s*`(rawMerchant|manualFields)`(?:[^,)']|'[^']*')*"""), ""))
+            transactionIndexes.forEach { raw.execSQL(it) }
             raw.execSQL("DELETE FROM room_master_table")
             raw.version = 17
         }

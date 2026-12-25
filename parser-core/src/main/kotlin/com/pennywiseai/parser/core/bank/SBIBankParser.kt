@@ -109,6 +109,14 @@ class SBIBankParser : BaseIndianBankParser() {
     }
 
     private fun extractCreditCardMerchant(message: String): String? {
+        // Autopay debit: "Details: Merchant: MERCHANT SiHub ID: ..."
+        MANDATE_DEBIT_MERCHANT.find(message)?.let { match ->
+            val merchant = cleanMerchantName(match.groupValues[1].trim())
+            if (isValidMerchantName(merchant)) {
+                return merchant
+            }
+        }
+
         // Pattern: "at MERCHANT on DD/MM/YY"
         val atPattern = Regex("""at\s+([A-Za-z0-9\s&._-]+?)\s+on\s+\d""", RegexOption.IGNORE_CASE)
         atPattern.find(message)?.let { match ->
@@ -302,6 +310,7 @@ class SBIBankParser : BaseIndianBankParser() {
             lowerMessage.contains("paid to") -> TransactionType.EXPENSE
             lowerMessage.contains("atm withdrawal") -> TransactionType.EXPENSE
             lowerMessage.contains("by sbi debit card") -> TransactionType.EXPENSE
+            NO_OTP_CARD_SPEND.containsMatchIn(message) -> TransactionType.CREDIT
 
             // Fall back to base class for common patterns
             else -> super.extractTransactionType(message)
@@ -573,6 +582,14 @@ class SBIBankParser : BaseIndianBankParser() {
             return true
         }
 
+        // SBI Credit Card autopay: the debit confirmation, and the alert for a
+        // charge that went through without an OTP ("Trxn. of Rs.X done on your
+        // credit card ending 1234 without effecting add'nl factor of ...").
+        // One autopay charge usually sends both, so the app has to pair them.
+        if (isMandateDebit(normalizedMessage) || NO_OTP_CARD_SPEND.containsMatchIn(normalizedMessage)) {
+            return true
+        }
+
         // SBI Credit Card spending
         if (lowerMessage.contains("spent") && lowerMessage.contains("credit card")) {
             return true
@@ -585,6 +602,16 @@ class SBIBankParser : BaseIndianBankParser() {
     // ==========================================
     // UPI-Mandate / Subscription Logic
     // ==========================================
+
+    /**
+     * A completed autopay charge: "Rs.X has been debited to your SBI Credit Card
+     * XX1234 against recurring e-mandate ...". It names an e-mandate like the
+     * setup notices do, but the money has already moved.
+     */
+    private fun isMandateDebit(message: String): Boolean = MANDATE_DEBIT.containsMatchIn(message)
+
+    override fun isEMandateNotification(message: String): Boolean =
+        !isMandateDebit(message) && super.isEMandateNotification(message)
 
     /**
      * Checks if this is a UPI-Mandate notification (not a transaction).
@@ -686,6 +713,15 @@ class SBIBankParser : BaseIndianBankParser() {
     }
 
     private companion object {
+        val MANDATE_DEBIT = Regex(
+            """\bRs\.?\s*[0-9][0-9,]*(?:\.\d{1,2})?\s+has\s+been\s+debited\s+to\s+your\s+SBI\s+Credit\s+Card\s+[X*\d]+\s+against\s+recurring\s+e-mandate\b""",
+            RegexOption.IGNORE_CASE
+        )
+        val MANDATE_DEBIT_MERCHANT = Regex("""\bMerchant:\s*(.+?)\s+SiHub\s+ID\b""", RegexOption.IGNORE_CASE)
+        val NO_OTP_CARD_SPEND = Regex(
+            """\bTrxn\.?\s+of\s+Rs\.?\s*[0-9][0-9,]*(?:\.\d{1,2})?\s+done\s+on\s+your\s+credit\s+card\s+ending\s+\d{4}\b""",
+            RegexOption.IGNORE_CASE
+        )
         val NON_ASCII = Regex("[^\\p{ASCII}]")
         // Hyphen, non-breaking hyphen, figure dash, en/em dash and friends.
         val DASH_VARIANTS = Regex("[\\u2010\\u2011\\u2012\\u2013\\u2014\\u2015]")

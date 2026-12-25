@@ -1,5 +1,7 @@
 package sh.taf.billi.sms
 
+import sh.taf.billi.data.SubscriptionService
+
 object CategoryMapping {
 
     // --- helpers ---
@@ -424,14 +426,6 @@ object CategoryMapping {
         "lyn",
         "fiverr",
         "select media",
-        "adobe",
-        "adobe.com",
-        "lastpass",
-        "lastpass.com",
-        "openai chatgpt",
-        "openai",
-        "cursor",
-        "cursor usage",
         "docg pte ltd",
         "blu intelligent solutions",
         "gajeto-23",
@@ -808,7 +802,8 @@ object CategoryMapping {
             setOf(
                 "netflix", "spotify", "hotstar", "sony liv", "zee5", "youtube premium",
                 "apple music", "gaana", "jiosaavn", "wynk", "prime video", "disney+",
-                "disney plus", "apple tv", "youtube music"
+                "disney plus", "apple tv", "youtube music",
+                "openai", "anthropic", "adobe", "adobe.com", "cursor", "cursor usage"
             )
         ),
         Rule("Entertainment", ENTERTAINMENT),
@@ -825,6 +820,18 @@ object CategoryMapping {
      * Get category for a merchant name (expense-only lookup).
      */
     fun getCategory(merchantName: String): String {
+        // "ANTHROPICCLAUDESUB" has no word a keyword could match.
+        if (SubscriptionService.find(merchantName) != null) return "Subscriptions"
+        val found = keywordCategory(merchantName)
+        if (found != "Other") return found
+        // "ZOMATOLIMITED": the same name with the company suffix run in.
+        val bare = GLUED_SUFFIX.find(merchantName.trim())?.groupValues?.get(1) ?: return found
+        return keywordCategory(bare)
+    }
+
+    private val GLUED_SUFFIX = Regex("^(\\w{4,}?)(?:private|pvt)?(?:limited|ltd)$", RegexOption.IGNORE_CASE)
+
+    private fun keywordCategory(merchantName: String): String {
         val merchantLower = merchantName.lowercase()
         for (rule in RULES) {
             if (matches(merchantLower, rule.includes, rule.excludes)) {

@@ -24,6 +24,9 @@ import sh.taf.billi.ui.components.CategoryBadge
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.theme.ExpenseRed
 import sh.taf.billi.ui.theme.IncomeGreen
+import sh.taf.billi.ui.theme.LocalBadgeShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import sh.taf.billi.ui.theme.spacing
 
 /** Category badge, title, type and source pills, and the signed amount. */
@@ -37,7 +40,9 @@ internal fun TransactionHeroCard(
     isIncome: Boolean,
     sourceLabel: String,
     currency: String,
-    amount: Double
+    amount: Double,
+    /** Tapping the icon. Null when there's no merchant to give one to. */
+    onIconClick: (() -> Unit)? = null
 ) {
     val accentColor = if (isIncome) IncomeGreen else ExpenseRed
 Card(
@@ -58,7 +63,10 @@ Card(
             categoryName = categoryName,
             colorHex = categoryColor,
             size = 64.dp,
-            merchant = merchant
+            merchant = merchant,
+            modifier = if (onIconClick == null) Modifier else Modifier
+                .clip(LocalBadgeShape.current)
+                .clickable(onClickLabel = "Change icon", onClick = onIconClick)
         )
         Spacer(Modifier.height(MaterialTheme.spacing.small))
         Text(

@@ -33,7 +33,9 @@ fun AccountPicker(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     emptyText: String = "Add an account first from the Accounts tab",
-    label: String = "Account"
+    label: String = "Account",
+    /** Shown while nothing is picked. */
+    placeholder: String = "Select account"
 ) {
     val selected = accounts.firstOrNull { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
@@ -52,7 +54,7 @@ fun AccountPicker(
     PickerCollapsedRow(
         modifier = modifier,
         label = label,
-        title = selected?.name ?: "Select account",
+        title = selected?.name ?: placeholder,
         subtitle = selected?.type,
         placeholder = selected == null,
         onClick = {

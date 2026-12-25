@@ -15,7 +15,7 @@ enum class FullScreen(val title: String) {
     APPEARANCE("Appearance"),
     AI("AI"),
     STATEMENT_IMPORT("Import statement"),
-    MERCHANT_MAPPINGS("Merchant rules"),
+    MERCHANT_MAPPINGS("Smart rules"),
     CATEGORIES("Categories"),
     CURRENCY("Currency"),
     BACKUP("Backup"),

@@ -28,7 +28,9 @@ import sh.taf.billi.sync.SyncSchema
         InvestmentEntry::class,
         InvestmentSip::class,
         InvestmentValue::class,
-        SubscriptionOverride::class
+        SubscriptionOverride::class,
+        Rule::class,
+        MerchantImage::class
     ],
     version = AppDatabase.SCHEMA_VERSION,
     exportSchema = false
@@ -48,10 +50,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun debtDao(): DebtDao
     abstract fun investmentDao(): InvestmentDao
     abstract fun subscriptionDao(): SubscriptionDao
+    abstract fun ruleDao(): RuleDao
 
     companion object {
         /** Bump with every migration. Backups made on a newer schema are refused. */
-        const val SCHEMA_VERSION = 20
+        const val SCHEMA_VERSION = 21
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override suspend fun migrate(connection: SQLiteConnection) {
@@ -356,6 +359,37 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Smart rules, imported icons, and what each payment needs to go with
+         * them. [importLegacyRules] copies the old rules over when the database opens.
+         */
+        private val MIGRATION_20_21 = object : Migration(20, 21) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                val db = Sql.of(connection)
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `rules` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`position` INTEGER NOT NULL DEFAULT 0, `enabled` INTEGER NOT NULL DEFAULT 1, " +
+                        "`merchantMatch` TEXT, `merchantText` TEXT, `amountMin` REAL, `amountMax` REAL, " +
+                        "`accountId` INTEGER, `messageText` TEXT, `type` TEXT, `setName` TEXT, " +
+                        "`setCategoryName` TEXT, `setCategoryType` TEXT, `setIcon` TEXT, `subscription` TEXT, " +
+                        "`createdAt` TEXT NOT NULL, `updatedAt` TEXT NOT NULL, " +
+                        "`syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, " +
+                        "FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.exec("CREATE INDEX IF NOT EXISTS `index_rules_accountId` ON `rules` (`accountId`)")
+                db.exec("CREATE UNIQUE INDEX IF NOT EXISTS `index_rules_syncId` ON `rules` (`syncId`)")
+                db.exec(
+                    "CREATE TABLE IF NOT EXISTS `merchant_images` (" +
+                        "`imageId` TEXT NOT NULL, `data` TEXT NOT NULL, `createdAt` TEXT NOT NULL, " +
+                        "`syncId` TEXT, `syncStamp` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`imageId`))"
+                )
+                db.exec("CREATE UNIQUE INDEX IF NOT EXISTS `index_merchant_images_syncId` ON `merchant_images` (`syncId`)")
+                db.exec("ALTER TABLE transactions ADD COLUMN rawMerchant TEXT")
+                db.exec("ALTER TABLE transactions ADD COLUMN manualFields TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         internal val MIGRATIONS: Array<Migration>
             get() = arrayOf(
                 MIGRATION_2_3,
@@ -375,7 +409,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_16_17,
                 MIGRATION_17_18,
                 MIGRATION_18_19,
-                MIGRATION_19_20
+                MIGRATION_19_20,
+                MIGRATION_20_21
             )
 
         /** Seeds a new database and keeps the sync triggers installed. Tests add it too. */
@@ -394,7 +429,9 @@ abstract class AppDatabase : RoomDatabase() {
 
             override suspend fun onOpen(connection: SQLiteConnection) {
                 super.onOpen(connection)
-                SyncSchema.install(Sql.of(connection))
+                val db = Sql.of(connection)
+                SyncSchema.install(db)
+                importLegacyRules(db)
             }
 
             /**

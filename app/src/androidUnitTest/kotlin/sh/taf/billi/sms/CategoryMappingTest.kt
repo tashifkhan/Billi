@@ -35,6 +35,15 @@ class CategoryMappingTest {
     }
 
     @Test
+    fun run_together_names_from_card_statements() {
+        assertEquals("Subscriptions", CategoryMapping.getCategory("ANTHROPICCLAUDESUB"))
+        assertEquals("Subscriptions", CategoryMapping.getCategory("OpenAI"))
+        assertEquals("Food & Dining", CategoryMapping.getCategory("Zomatolimited"))
+        assertEquals("Food & Dining", CategoryMapping.getCategory("SWIGGYPVTLTD"))
+        assertEquals("Other", CategoryMapping.getCategory("Unlimited"))
+    }
+
+    @Test
     fun health_fitness_unified() {
         assertEquals("Health & Fitness", CategoryMapping.getCategory("Apollo Pharmacy"))
         assertEquals("Health & Fitness", CategoryMapping.getCategory("Cult Fit"))

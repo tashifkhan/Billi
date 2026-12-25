@@ -233,7 +233,7 @@ internal fun MerchantRuleToggles(
             SheetToggleCard(
                 icon = Icons.Rounded.DriveFileRenameOutline,
                 title = "Rename “$renameFrom” to “$merchant”",
-                subtitle = "Every past transaction, and new ones from $future",
+                subtitle = "New ones from $future. Asks before changing past ones",
                 checked = renameChecked,
                 onCheckedChange = onRenameChange
             )
@@ -242,7 +242,7 @@ internal fun MerchantRuleToggles(
             SheetToggleCard(
                 icon = Icons.Rounded.Bookmark,
                 title = "Always put “$merchant” in $categoryName",
-                subtitle = "Past and future transactions with this title",
+                subtitle = "New payments with this title. Asks before changing past ones",
                 checked = categoryChecked,
                 onCheckedChange = onCategoryChange
             )

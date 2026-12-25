@@ -103,11 +103,30 @@ data class Transaction(
     val currency: String = "INR",
     val reference: String? = null,
     val isDeleted: Boolean = false,
+    /** The bank's name for the merchant, before any rule. Null for typed-in rows and ones saved before 2.2. */
+    val rawMerchant: String? = null,
+    /** Fields the user set by hand ([NAME], [CATEGORY]), comma separated. Rules never overwrite them. */
+    @ColumnInfo(defaultValue = "''") val manualFields: String = "",
     /** Stable id shared by every device that syncs this row. Set by the sync triggers. */
     val syncId: String? = null,
     /** Last-write-wins clock for sync. Set by the sync triggers; don't write it from app code. */
     @ColumnInfo(defaultValue = "0") val syncStamp: Long = 0
-)
+) {
+    fun setByHand(field: String): Boolean = field in manualFields.split(',')
+
+    /** This row with each field that differs from [before] marked as set by hand. */
+    fun markEdits(before: Transaction): Transaction {
+        val fields = manualFields.split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() }
+        if (merchantName != before.merchantName) fields += NAME
+        if (categoryId != before.categoryId) fields += CATEGORY
+        return copy(manualFields = fields.joinToString(","))
+    }
+
+    companion object {
+        const val NAME = "name"
+        const val CATEGORY = "category"
+    }
+}
 
 @Entity(tableName = "budgets", indices = [Index(value = ["syncId"], unique = true)])
 data class Budget(
@@ -262,6 +281,7 @@ data class UnrecognizedSms(
 )
 
 /**
+ * Before 2.2, now read only by [importLegacyRules].
  * A learned merchant rename: SMS, notifications and statements that name
  * [rawName] ("SWIGGY LTD") are saved as [displayName] ("Swiggy"). Matched
  * case-insensitively, before the category rules look the merchant up.
@@ -279,6 +299,7 @@ data class MerchantRename(
 )
 
 /**
+ * Before 2.2, now read only by [importLegacyRules].
  * User-learned merchant → category mapping (PennyWise-style).
  * Applied before built-in keyword rules when saving SMS / statement rows.
  */

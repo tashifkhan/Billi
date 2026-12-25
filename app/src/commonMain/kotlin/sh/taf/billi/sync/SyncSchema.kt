@@ -38,7 +38,9 @@ object SyncSchema {
         val fks: Map<String, String> = emptyMap(),
         val derived: Set<String> = emptySet(),
         val natural: ((row: String) -> String)? = null,
-        val only: Set<String>? = null
+        val only: Set<String>? = null,
+        /** Links that may be null here, but whose row makes no sense once the parent is gone. */
+        val strictFks: Set<String> = emptySet()
     ) {
         val localPk: Boolean get() = pk == "id"
     }
@@ -85,6 +87,9 @@ object SyncSchema {
             pk = "rawName",
             natural = { r -> "'mr:' || lower(${r}rawName)" }
         ),
+        // Icons before the rules that show them.
+        Table("merchant_images", pk = "imageId", natural = { r -> "'img:' || ${r}imageId" }),
+        Table("rules", fks = mapOf("accountId" to "accounts"), strictFks = setOf("accountId")),
         // Two devices that add the same name get one person, not two.
         Table("debt_people", natural = { r -> "'person:' || lower(${r}name)" }),
         Table("debt_entries", fks = mapOf("personId" to "debt_people")),

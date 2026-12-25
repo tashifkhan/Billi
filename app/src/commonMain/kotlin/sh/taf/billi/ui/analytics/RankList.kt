@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.components.CategoryBadge
+import sh.taf.billi.ui.components.MerchantIcon
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
@@ -155,13 +156,12 @@ private fun RankAvatar(rank: RankItem, container: Color, content: Color, size: D
 
 @Composable
 internal fun GroupAvatar(label: String, iconName: String?, colorHex: String?, accent: Color, size: Dp) {
-    // A merchant or account Billi has a logo for shows the logo.
-    val logo = remember(label, iconName) { if (iconName == null) sh.taf.billi.ui.components.BrandLogos.find(label) else null }
-    if (logo != null) {
-        sh.taf.billi.ui.components.BrandLogoBadge(logo, size)
-    } else if (iconName != null) {
+    if (iconName != null) {
         CategoryBadge(iconName = iconName, categoryName = label, colorHex = colorHex, size = size)
-    } else {
+        return
+    }
+    // A merchant or account with an icon or a logo shows it.
+    MerchantIcon(listOf(label), size) {
         Box(
             modifier = Modifier
                 .size(size)

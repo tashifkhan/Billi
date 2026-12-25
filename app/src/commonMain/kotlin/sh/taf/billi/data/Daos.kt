@@ -37,7 +37,8 @@ data class TransactionWithDetails(
     val categoryColor: String,
     val accountName: String,
     val accountIcon: String,
-    val accountColor: String
+    val accountColor: String,
+    val rawMerchant: String? = null
 )
 
 @Dao
@@ -127,6 +128,9 @@ interface AccountDao {
 interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY orderIndex ASC, name ASC")
     fun getAllCategories(): Flow<List<Category>>
+
+    @Query("SELECT * FROM categories")
+    suspend fun getAllCategoriesList(): List<Category>
 
     @Query("SELECT * FROM categories WHERE type = :type ORDER BY orderIndex ASC, name ASC")
     fun getCategoriesByType(type: String): Flow<List<Category>>
@@ -229,6 +233,15 @@ interface TransactionDao {
         """
     )
     suspend fun getAwaitingAccountList(): List<Transaction>
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE isDeleted = 0 AND source = 'sms' AND smsBody LIKE '%against recurring e-mandate%'
+        ORDER BY transactionDate
+        """
+    )
+    suspend fun getAutopayDebits(): List<Transaction>
 
     /**
      * Rows that could be the same charge as an incoming SMS or notification:
@@ -410,64 +423,15 @@ interface UnrecognizedSmsDao {
     suspend fun deleteAll()
 }
 
+/** The tables smart rules replaced. Only a deleted rule still writes here. */
 @Dao
 interface MerchantMappingDao {
-    @Query("SELECT * FROM merchant_mappings ORDER BY merchantName ASC")
-    fun getAllMappings(): Flow<List<MerchantMapping>>
-
-    @Query("SELECT * FROM merchant_mappings ORDER BY merchantName ASC")
-    suspend fun getAllMappingsList(): List<MerchantMapping>
-
-    @Query(
-        """
-        SELECT * FROM merchant_mappings
-        WHERE lower(merchantName) = lower(:merchantName)
-        LIMIT 1
-        """
-    )
-    suspend fun getMappingForMerchant(merchantName: String): MerchantMapping?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(mapping: MerchantMapping)
-
-    @Query("DELETE FROM merchant_mappings WHERE merchantName = :merchantName")
-    suspend fun deleteByMerchant(merchantName: String)
-
-    @Query(
-        """
-        UPDATE transactions SET categoryId = :categoryId, updatedAt = :updatedAt
-        WHERE isDeleted = 0 AND merchantName IS NOT NULL
-          AND lower(merchantName) = lower(:merchantName)
-        """
-    )
-    suspend fun updateTransactionsForMerchant(
-        merchantName: String,
-        categoryId: Int,
-        updatedAt: String
-    ): Int
+    @Query("DELETE FROM merchant_mappings WHERE syncId = :syncId")
+    suspend fun deleteBySyncId(syncId: String)
 }
 
 @Dao
 interface MerchantRenameDao {
-    @Query("SELECT * FROM merchant_renames ORDER BY rawName ASC")
-    fun getAll(): Flow<List<MerchantRename>>
-
-    @Query("SELECT * FROM merchant_renames WHERE lower(rawName) = lower(:rawName) LIMIT 1")
-    suspend fun find(rawName: String): MerchantRename?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(rename: MerchantRename)
-
-    @Query("DELETE FROM merchant_renames WHERE rawName = :rawName")
-    suspend fun delete(rawName: String)
-
-    /** Renames past transactions too. Returns how many changed. */
-    @Query(
-        """
-        UPDATE transactions SET merchantName = :displayName, updatedAt = :updatedAt
-        WHERE isDeleted = 0 AND merchantName IS NOT NULL
-          AND lower(merchantName) = lower(:rawName)
-        """
-    )
-    suspend fun renameTransactions(rawName: String, displayName: String, updatedAt: String): Int
+    @Query("DELETE FROM merchant_renames WHERE syncId = :syncId")
+    suspend fun deleteBySyncId(syncId: String)
 }

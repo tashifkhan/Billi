@@ -2,6 +2,7 @@ package sh.taf.billi.ingest
 
 import android.util.Log
 import sh.taf.billi.data.Account
+import sh.taf.billi.data.RuleInput
 import sh.taf.billi.data.Transaction
 import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.CategoryRepository
@@ -11,6 +12,7 @@ import sh.taf.billi.notifications.NotificationImportService
 import sh.taf.billi.notifications.UNASSIGNED_ACCOUNT_TYPE
 import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
+import com.pennywiseai.parser.notification.AutopayAlert
 import com.pennywiseai.parser.notification.Channel
 import com.pennywiseai.parser.notification.Charge
 import com.pennywiseai.parser.notification.CrossChannelDedup
@@ -68,12 +70,15 @@ class TransactionWriter(
         crossChannelMatch(parsed, source, hash)?.let { return it }
 
         val type = mapType(parsed.type)
-        // The user's rename ("SWIGGY LTD" → "Swiggy") before the category rules look it up.
-        val merchant = categoryRepository.displayNameFor(normalizeMerchant(parsed.merchant))
-        // User merchant mapping, then keyword rules, then Other.
-        val categoryName = categoryRepository.resolveCategoryName(merchantName = merchant, transactionType = type)
-        val categoryId = categoryRepository.findOrCreateCategory(categoryName, type)
         val accountId = resolveAccount(parsed)
+        val rawMerchant = normalizeMerchant(parsed.merchant)
+        // The user's smart rules, then keywords, then Other.
+        val rules = categoryRepository.rules.evaluate(
+            RuleInput(rawMerchant, type, parsed.amount.toDouble(), accountId, parsed.smsBody)
+        )
+        val merchant = rules.name?.setName ?: rawMerchant
+        val categoryName = categoryRepository.categoryFor(rules, merchant, type)
+        val categoryId = categoryRepository.findOrCreateCategory(categoryName, type)
         if (parsed.creditLimit != null) applyAccountUpdates(accountId, parsed, applyBalance = false)
         val now = nowIso()
 
@@ -95,11 +100,13 @@ class TransactionWriter(
             transactionHash = hash,
             source = source,
             currency = parsed.currency,
-            reference = parsed.reference
+            reference = parsed.reference,
+            rawMerchant = rawMerchant.takeIf { it != UNKNOWN_MERCHANT }
         )
 
         val rowId = transactionRepository.insertSmsTransaction(transaction, parsed.balance?.toDouble())
         if (rowId == -1L) return IngestResult.of(Outcome.DUPLICATE)
+        if (type == "expense") categoryRepository.rules.noteSubscription(rules.subscription, parsed.currency, merchant)
         Log.d(TAG, "Saved $source transaction id=$rowId ${parsed.amount} ${parsed.bankName}")
         val waiting = accountRepository.getAccountById(accountId)?.type == UNASSIGNED_ACCOUNT_TYPE
         return IngestResult(Outcome.SAVED, rowId, needsAccount = waiting)
@@ -132,7 +139,8 @@ class TransactionWriter(
             bankName = parsed.bankName,
             merchant = normalizeMerchant(parsed.merchant),
             accountLast4 = parsed.accountLast4,
-            reference = parsed.reference
+            reference = parsed.reference,
+            autopay = AutopayAlert.of(parsed.smsBody)
         )
         if (incoming.channel == Channel.OTHER) return null
 
@@ -163,14 +171,25 @@ class TransactionWriter(
      */
     private suspend fun enrichFromBank(row: Transaction, parsed: ParsedTransaction, source: String, hash: String) {
         val accountId = resolveAccount(parsed)
-        val merchant = row.merchantName?.takeIf { it != UNKNOWN_MERCHANT }
-            ?: categoryRepository.displayNameFor(normalizeMerchant(parsed.merchant)).takeIf { !accountName.containsMatchIn(it) }
+        val bankMerchant = normalizeMerchant(parsed.merchant)
+        val known = row.merchantName?.takeIf { it != UNKNOWN_MERCHANT }
+        val found = known
+            ?: categoryRepository.displayNameFor(bankMerchant).takeIf { !accountName.containsMatchIn(it) }
             ?: row.merchantName
             ?: UNKNOWN_MERCHANT
+        // The account and the bank's text are known now, so rules about them can match.
+        val rules = categoryRepository.rules.evaluate(
+            RuleInput(row.rawMerchant ?: found, row.type, row.amount, accountId, parsed.smsBody, shownName = found)
+        )
+        val merchant = rules.name?.setName?.takeIf { !row.setByHand(Transaction.NAME) } ?: found
+        val categoryId = rules.category?.setCategoryName?.takeIf { !row.setByHand(Transaction.CATEGORY) }
+            ?.let { categoryRepository.findOrCreateCategory(it, row.type) } ?: row.categoryId
         transactionRepository.updateTransaction(
             row.copy(
                 accountId = accountId,
+                categoryId = categoryId,
                 merchantName = merchant,
+                rawMerchant = row.rawMerchant ?: bankMerchant.takeIf { it != UNKNOWN_MERCHANT },
                 bankName = parsed.bankName,
                 accountNumber = parsed.accountLast4 ?: row.accountNumber,
                 balanceAfter = parsed.balance?.toDouble() ?: row.balanceAfter,
@@ -182,6 +201,7 @@ class TransactionWriter(
                 updatedAt = nowIso()
             )
         )
+        if (row.type == "expense") categoryRepository.rules.noteSubscription(rules.subscription, row.currency, merchant)
         parsed.balance?.let {
             accountRepository.applyReportedBalance(accountId, it.toDouble(), isoFromMillis(parsed.timestamp))
         }
@@ -220,8 +240,40 @@ class TransactionWriter(
             bankName = row.bankName,
             merchant = row.merchantName,
             accountLast4 = row.accountNumber,
-            reference = row.reference
+            reference = row.reference,
+            autopay = AutopayAlert.of(row.smsBody)
         )
+    }
+
+    /**
+     * Removes the second row of autopay charges that were saved twice before
+     * [CrossChannelDedup] paired the two texts. The debit text's row stays, since
+     * it has the reference, unless only the other one was edited. A pair where
+     * both rows were edited or split is left for the user. Returns how many went.
+     */
+    suspend fun removeAutopayTwins(): Int = lock.withLock {
+        var removed = 0
+        val gone = HashSet<Int>()
+        for (debit in transactionRepository.autopayDebits()) {
+            val charge = chargeOf(debit) ?: continue
+            if (charge.autopay != AutopayAlert.DEBIT) continue
+            val twin = transactionRepository.findChargeCandidates(
+                amount = debit.amount,
+                type = debit.type,
+                fromIso = isoFromMillis(charge.timeMillis - CrossChannelDedup.AUTOPAY_WINDOW_MS),
+                toIso = isoFromMillis(charge.timeMillis + CrossChannelDedup.AUTOPAY_WINDOW_MS)
+            ).filter { row ->
+                !row.isDeleted && row.id != debit.id && row.id !in gone &&
+                    chargeOf(row)?.let {
+                        it.autopay == AutopayAlert.NO_OTP && CrossChannelDedup.verdict(it, charge) == CrossChannelDedup.Verdict.DUPLICATE
+                    } == true
+            }.minByOrNull { abs((millisFromIso(it.transactionDate) ?: 0L) - charge.timeMillis) } ?: continue
+            val extra = listOf(twin, debit).firstOrNull { !transactionRepository.isTouched(it) } ?: continue
+            gone += twin.id
+            transactionRepository.deleteTransaction(extra.id)
+            removed++
+        }
+        removed
     }
 
     private suspend fun resolveAccount(parsed: ParsedTransaction): Int {

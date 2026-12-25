@@ -2,6 +2,7 @@ package sh.taf.billi.backup
 
 import sh.taf.billi.data.AppDatabase
 import sh.taf.billi.data.sql.JsonOut
+import sh.taf.billi.data.importLegacyRules
 import sh.taf.billi.data.mergeOthersIntoOther
 import sh.taf.billi.data.sql.Sql
 import sh.taf.billi.platform.nowMillis
@@ -38,6 +39,8 @@ object BackupArchive {
         "unrecognized_sms",
         "merchant_mappings",
         "merchant_renames",
+        "merchant_images",
+        "rules",
         "debt_people",
         "debt_entries",
         "investments",
@@ -175,6 +178,7 @@ object BackupArchive {
             throw BackupCrypto.NotABackupException("Backup has broken references (${broken.getString(0)})")
         }
         if (snapshot.dbVersion < 14) mergeOthersIntoOther(db)
+        if (snapshot.dbVersion < 21) importLegacyRules(db)
         if (SyncSchema.isInstalled(db)) {
             // Backups from before sync have no sync ids or balance anchors.
             SyncSchema.backfillIds(db, stamp = 1)

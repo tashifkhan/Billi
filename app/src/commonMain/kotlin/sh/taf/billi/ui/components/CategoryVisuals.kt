@@ -147,8 +147,8 @@ object CategoryVisuals {
 }
 
 /**
- * Tinted badge with the category's icon. Given a [merchant] Billi has a logo
- * for (Blinkit, Swiggy, a bank), the logo shows instead.
+ * Tinted badge with the category's icon. Given a [merchant] with an icon of its
+ * own or a logo (Blinkit, Swiggy, a bank), that shows instead.
  */
 @Composable
 fun CategoryBadge(
@@ -159,9 +159,10 @@ fun CategoryBadge(
     size: Dp = 44.dp,
     merchant: String? = null
 ) {
-    val logo = remember(merchant) { merchant?.let { BrandLogos.find(it) } }
-    if (logo != null) {
-        BrandLogoBadge(logo, size, modifier)
+    if (merchant != null) {
+        MerchantIcon(listOf(merchant), size, modifier) {
+            CategoryBadge(iconName, categoryName, colorHex, modifier, size)
+        }
         return
     }
     val tint = CategoryVisuals.color(colorHex)

@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.statement
 
+import sh.taf.billi.data.RuleInput
 import sh.taf.billi.ui.platform.isWebPlatform
 
 import androidx.lifecycle.ViewModel
@@ -187,11 +188,17 @@ class StatementImportViewModel(
 
     private suspend fun enrichEach(rows: List<ExtractedTransaction>): List<ExtractedTransaction> =
         rows.map { extracted ->
-            // The user's merchant renames first, so the preview shows the name that gets saved.
-            val row = extracted.copy(merchant = categoriesRepository.displayNameFor(extracted.merchant))
-            val withCategory = if (row.categoryName.isNullOrBlank()) {
-                val name = categoriesRepository.resolveCategoryName(row.merchant, row.type)
-                row.copy(categoryName = name)
+            // The user's rules first, so the preview shows what gets saved. They also
+            // beat the model's category, which is only a guess.
+            val rules = categoriesRepository.rules.evaluate(
+                RuleInput(extracted.merchant, extracted.type, extracted.amount, message = extracted.rawLine)
+            )
+            val row = extracted.copy(
+                merchant = rules.name?.setName ?: extracted.merchant,
+                rawMerchant = extracted.merchant
+            )
+            val withCategory = if (rules.category != null || row.categoryName.isNullOrBlank()) {
+                row.copy(categoryName = categoriesRepository.categoryFor(rules, row.merchant, row.type))
             } else {
                 row.copy(
                     categoryName = categoriesRepository.canonicalizeCategoryName(
