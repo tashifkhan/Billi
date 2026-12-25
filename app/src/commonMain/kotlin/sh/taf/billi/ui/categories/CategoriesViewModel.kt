@@ -4,27 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import sh.taf.billi.core.SnackbarManager
 import sh.taf.billi.data.Category
-import sh.taf.billi.data.MerchantMapping
-import sh.taf.billi.data.MerchantRename
 import sh.taf.billi.data.repository.CategoryRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Categories and merchant rules, for the Categories and Merchant rules screens. */
+/** The Categories screen and the pickers that add one. */
 class CategoriesViewModel(
     private val categoriesRepository: CategoryRepository,
     private val snackbarManager: SnackbarManager
 ) : ViewModel() {
 
     val categories: StateFlow<List<Category>> = categoriesRepository.allCategories
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val merchantMappings: StateFlow<List<MerchantMapping>> = categoriesRepository.allMerchantMappings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val merchantRenames: StateFlow<List<MerchantRename>> = categoriesRepository.allMerchantRenames
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** [onAdded] gets the new category's id, so a picker can select it. */
@@ -60,28 +52,6 @@ class CategoriesViewModel(
             } else {
                 snackbarManager.show("${category.name} has transactions — reassign them first")
             }
-        }
-    }
-
-    fun saveMerchantMapping(merchantName: String, categoryName: String, categoryType: String) {
-        viewModelScope.launch {
-            categoriesRepository.saveMerchantMapping(merchantName, categoryName, categoryType, applyToPast = true)
-            snackbarManager.show("Saved rule for $merchantName")
-        }
-    }
-
-    fun deleteMerchantMapping(merchantName: String) {
-        viewModelScope.launch {
-            categoriesRepository.deleteMerchantMapping(merchantName)
-            snackbarManager.show("Removed mapping")
-        }
-    }
-
-    /** Stops renaming future rows. Rows already renamed keep their new name. */
-    fun deleteMerchantRename(rawName: String) {
-        viewModelScope.launch {
-            categoriesRepository.deleteMerchantRename(rawName)
-            snackbarManager.show("Removed rename")
         }
     }
 }

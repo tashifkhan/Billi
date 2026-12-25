@@ -124,23 +124,25 @@ class AccountLinkTest {
     }
 
     @Test
-    fun aRenameRuleAppliesToNewAndPastRows() = runBlocking {
+    fun aRenameRuleAppliesToNewRowsAndToPastOnesOnlyWhenAsked() = runBlocking {
         val old = pay("₹250 paid to SWIGGY LTD")
         assertEquals("Swiggy Ltd", fixture.db.transactionDao().getRawTransactionById(old.transactionId!!.toInt())!!.merchantName)
 
-        fixture.categories.saveMerchantRename("Swiggy Ltd", "Swiggy")
+        val rule = fixture.categories.rules.saveRename("Swiggy Ltd", "Swiggy")!!
+        assertEquals("Swiggy Ltd", fixture.db.transactionDao().getRawTransactionById(old.transactionId!!.toInt())!!.merchantName)
 
+        fixture.categories.rules.applyToPast(listOf(rule), fixture.categories::findOrCreateCategory)
         assertEquals("Swiggy", fixture.db.transactionDao().getRawTransactionById(old.transactionId!!.toInt())!!.merchantName)
         val next = pay("₹180 paid to SWIGGY LTD")
         assertEquals("Swiggy", fixture.db.transactionDao().getRawTransactionById(next.transactionId!!.toInt())!!.merchantName)
         assertEquals("Swiggy", fixture.categories.displayNameFor("swiggy ltd"))
-        assertEquals(1, fixture.categories.allMerchantRenames.first().size)
+        assertEquals(1, fixture.categories.rules.rules.first().size)
     }
 
     @Test
     fun renamingBackToTheSameNameDropsTheRule() = runBlocking {
-        fixture.categories.saveMerchantRename("Swiggy Ltd", "Swiggy")
-        fixture.categories.saveMerchantRename("Swiggy Ltd", "Swiggy Ltd")
-        assertTrue(fixture.categories.allMerchantRenames.first().isEmpty())
+        fixture.categories.rules.saveRename("Swiggy Ltd", "Swiggy")
+        fixture.categories.rules.saveRename("Swiggy Ltd", "Swiggy Ltd")
+        assertTrue(fixture.categories.rules.rules.first().isEmpty())
     }
 }

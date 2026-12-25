@@ -303,7 +303,7 @@ private fun DueCard(currency: String, item: SubscriptionItem, onClick: () -> Uni
         val on = MaterialTheme.colorScheme.onTertiaryContainer
         Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MerchantBadge(item.name, size = 32)
+                MerchantBadge(item.name, size = 32, merchant = item.detected.name)
                 Spacer(Modifier.width(MaterialTheme.spacing.small))
                 Text(item.name, style = MaterialTheme.typography.labelLarge, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -331,7 +331,7 @@ private fun SuggestionCard(
     ) {
         Column(Modifier.padding(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MerchantBadge(item.name)
+                MerchantBadge(item.name, merchant = item.detected.name)
                 Spacer(Modifier.width(MaterialTheme.spacing.medium))
                 Column(Modifier.weight(1f)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -365,7 +365,7 @@ internal fun SubscriptionRow(currency: String, item: SubscriptionItem, index: In
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            MerchantBadge(item.name)
+            MerchantBadge(item.name, merchant = item.detected.name)
             Spacer(Modifier.width(MaterialTheme.spacing.medium))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

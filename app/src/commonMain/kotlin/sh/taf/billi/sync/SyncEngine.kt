@@ -2,6 +2,7 @@ package sh.taf.billi.sync
 
 import sh.taf.billi.backup.BackupCrypto
 import sh.taf.billi.data.AppDatabase
+import sh.taf.billi.data.importLegacyRules
 import sh.taf.billi.data.sql.JsonOut
 import sh.taf.billi.data.sql.Sql
 import sh.taf.billi.data.sql.toScalar
@@ -203,6 +204,8 @@ object SyncEngine {
         SyncSchema.observeClock(db, maxStamp)
         SyncSchema.setApplying(db, false)
         SyncSchema.recomputeBalances(db)
+        // A device that hasn't updated yet still sends the old rule tables.
+        importLegacyRules(db)
         return ApplyResult(applied, skipped, file.header)
     }
 
@@ -235,7 +238,7 @@ object SyncEngine {
                 if (localId == null) {
                     // The parent was deleted here or never arrived. Required links
                     // can't be satisfied, so leave the row out.
-                    if (isRequired(db, table.name, col)) return Outcome.SKIPPED
+                    if (col in table.strictFks || isRequired(db, table.name, col)) return Outcome.SKIPPED
                     values[col] = null
                 } else {
                     values[col] = localId

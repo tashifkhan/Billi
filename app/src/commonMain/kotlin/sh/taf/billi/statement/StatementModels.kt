@@ -24,7 +24,9 @@ data class ExtractedTransaction(
      * e.g. "Looks like a monthly charge. 4 in this statement." Never imports a
      * subscription by itself; it shows under Suggested once the rows are saved.
      */
-    val recurringNote: String? = null
+    val recurringNote: String? = null,
+    /** The statement's own name for the merchant, once a rule changed [merchant]. */
+    val rawMerchant: String? = null
 )
 
 data class StatementExtractionResult(

@@ -3,6 +3,8 @@ package sh.taf.billi.statement
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.nowMillis
 import sh.taf.billi.data.Account
+import sh.taf.billi.data.Rule
+import sh.taf.billi.data.RuleInput
 import sh.taf.billi.data.Transaction
 import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.CategoryRepository
@@ -42,9 +44,16 @@ class StatementImportUseCase(
             }
 
             val type = if (row.type.equals("income", ignoreCase = true)) "income" else "expense"
-            val merchant = categoryRepository.displayNameFor(row.merchant).ifBlank { "Unknown Merchant" }
-            val categoryName = row.categoryName?.takeIf { it.isNotBlank() }
-                ?: categoryRepository.resolveCategoryName(merchant, type)
+            // The preview already ran the rules, but only now is the account known.
+            val raw = row.rawMerchant ?: row.merchant
+            val rules = categoryRepository.rules.evaluate(
+                RuleInput(raw, type, row.amount, accountId, row.rawLine, shownName = row.merchant)
+            )
+            fun Rule.decides() = row.rawMerchant == null || this.accountId != null
+            val merchant = (rules.name?.takeIf { it.decides() }?.setName ?: row.merchant).ifBlank { "Unknown Merchant" }
+            val categoryName = rules.category?.takeIf { it.decides() }?.setCategoryName
+                ?: row.categoryName?.takeIf { it.isNotBlank() }
+                ?: categoryRepository.categoryFor(rules, merchant, type)
             val categoryId = categoryRepository.findOrCreateCategory(categoryName, type)
 
             val dateIso = toIsoDateTime(row.date)
@@ -81,7 +90,8 @@ class StatementImportUseCase(
                 transactionHash = hash,
                 source = "statement",
                 currency = currency,
-                reference = row.reference
+                reference = row.reference,
+                rawMerchant = raw.takeIf { it.isNotBlank() }
             )
 
             val id = transactionRepository.insertSmsTransaction(tx, absoluteBalance = null)
@@ -89,6 +99,7 @@ class StatementImportUseCase(
                 duplicates++
             } else {
                 imported++
+                if (type == "expense") categoryRepository.rules.noteSubscription(rules.subscription, currency, merchant)
             }
         }
 

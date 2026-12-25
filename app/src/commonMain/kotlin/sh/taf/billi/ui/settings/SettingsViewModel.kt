@@ -48,11 +48,8 @@ class SettingsViewModel(
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    /** Category rules plus renames: both live on the Merchant rules screen. */
-    val merchantRuleCount: StateFlow<Int> = combine(
-        categoryRepository.allMerchantMappings,
-        categoryRepository.allMerchantRenames
-    ) { mappings, renames -> mappings.size + renames.size }
+    val merchantRuleCount: StateFlow<Int> = categoryRepository.rules.rules
+        .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val transactionCount: StateFlow<Int> = transactionRepository.allTransactions

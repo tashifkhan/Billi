@@ -1,5 +1,10 @@
 package sh.taf.billi.ui.app
 
+import sh.taf.billi.ui.rules.RulePromptDialog
+import sh.taf.billi.ui.components.MerchantIcons
+import sh.taf.billi.ui.components.LocalMerchantIcons
+import sh.taf.billi.data.repository.RuleRepository
+import org.koin.compose.koinInject
 import sh.taf.billi.ui.lock.rememberBiometrics
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -47,7 +52,13 @@ fun BilliApp(viewModel: AppViewModel = koinViewModel()) {
         highContrast = settings?.highContrast ?: false,
         badgeShape = BadgeShape.fromId(settings?.badgeShape)
     ) {
-        CompositionLocalProvider(LocalAiEnabled provides (settings?.aiEnabled != false)) {
+        val ruleRepository: RuleRepository = koinInject()
+        val rules by ruleRepository.rules.collectAsState(emptyList())
+        val images by ruleRepository.images.collectAsState(emptyList())
+        CompositionLocalProvider(
+            LocalAiEnabled provides (settings?.aiEnabled != false),
+            LocalMerchantIcons provides remember(rules, images) { MerchantIcons(rules, images) }
+        ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
@@ -78,7 +89,10 @@ fun BilliApp(viewModel: AppViewModel = koinViewModel()) {
                 appLockOn && isLocked -> CenteredContent {
                     LockGate(onUnlocked = viewModel::unlockApp)
                 }
-                else -> AppShell(viewModel = viewModel)
+                else -> {
+                    AppShell(viewModel = viewModel)
+                    RulePromptDialog()
+                }
             }
         }
         }

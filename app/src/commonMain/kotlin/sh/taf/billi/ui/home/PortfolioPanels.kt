@@ -141,7 +141,7 @@ internal fun SubscriptionsPanel(state: SubscriptionsState, currency: String, bal
         breakdown = { on ->
             state.active.sortedBy { it.daysUntilDue }.forEach { item ->
                 BreakdownRow(
-                    badge = { MerchantBadge(item.name, size = 32) },
+                    badge = { MerchantBadge(item.name, size = 32, merchant = item.detected.name) },
                     title = item.name,
                     detail = renewLine(item),
                     amount = if (balancesHidden) "••••" else formatMoney(currency, item.amount),

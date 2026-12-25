@@ -1,11 +1,7 @@
 package sh.taf.billi.ui.subscriptions
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.ui.layout.ContentScale
-import org.jetbrains.compose.resources.painterResource
-import sh.taf.billi.ui.components.BrandLogos
+import sh.taf.billi.ui.components.MerchantIcon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -74,17 +70,17 @@ internal fun brandColor(name: String): Color? {
 }
 
 /**
- * The merchant's logo in the shape picked in Appearance when Billi has one
- * ([BrandLogos], about 235 brands). Otherwise its first letter, on its brand
+ * The icon the user picked for [merchant], or its logo when Billi has one, in
+ * the shape picked in Appearance. [name] is what the plan is called. Otherwise its first letter, on its brand
  * colour when Billi knows it, else on a theme tone that stays the same for that name.
  */
 @Composable
-internal fun MerchantBadge(name: String, size: Int = 48) {
-    val logo = remember(name) { BrandLogos.find(name) }
-    if (logo != null) {
-        sh.taf.billi.ui.components.BrandLogoBadge(logo, size.dp)
-        return
-    }
+internal fun MerchantBadge(name: String, size: Int = 48, merchant: String = name) {
+    MerchantIcon(listOf(merchant, name).distinct(), size.dp) { LetterBadge(name, size) }
+}
+
+@Composable
+private fun LetterBadge(name: String, size: Int) {
     val brand = brandColor(name)
     val tone = rowTone(abs(name.lowercase().hashCode()))
     val container = brand ?: tone.container

@@ -8,6 +8,9 @@ import sh.taf.billi.data.AppDatabase
 import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.BudgetRepository
 import sh.taf.billi.data.repository.CategoryRepository
+import sh.taf.billi.data.repository.RuleRepository
+import sh.taf.billi.ui.rules.RulePrompts
+import sh.taf.billi.ui.rules.RulesViewModel
 import sh.taf.billi.data.repository.DebtRepository
 import sh.taf.billi.data.repository.InvestmentRepository
 import sh.taf.billi.data.repository.SubscriptionRepository
@@ -67,6 +70,7 @@ val daoModule = module {
     single { get<AppDatabase>().debtDao() }
     single { get<AppDatabase>().investmentDao() }
     single { get<AppDatabase>().subscriptionDao() }
+    single { get<AppDatabase>().ruleDao() }
 }
 
 /** Repositories and app-wide state, the same on every platform. */
@@ -79,6 +83,8 @@ val coreModule = module {
     singleOf(::AccountRepository)
     singleOf(::BudgetRepository)
     singleOf(::CategoryRepository)
+    singleOf(::RuleRepository)
+    singleOf(::RulePrompts)
     singleOf(::DebtRepository)
     singleOf(::InvestmentRepository)
     singleOf(::SubscriptionRepository)
@@ -120,6 +126,7 @@ val viewModelModule = module {
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::CategoriesViewModel)
+    viewModelOf(::RulesViewModel)
     viewModelOf(::SmsViewModel)
     viewModelOf(::NotificationImportViewModel)
     viewModelOf(::AccountApprovalViewModel)

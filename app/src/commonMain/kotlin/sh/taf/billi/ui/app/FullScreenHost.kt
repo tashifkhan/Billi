@@ -9,7 +9,7 @@ import sh.taf.billi.ui.settings.AboutScreen
 import sh.taf.billi.ui.settings.AppearanceScreen
 import sh.taf.billi.ui.categories.CategoriesScreen
 import sh.taf.billi.ui.settings.CurrencyScreen
-import sh.taf.billi.ui.categories.MerchantMappingsScreen
+import sh.taf.billi.ui.rules.RulesScreen
 import sh.taf.billi.ui.notifications.NotificationImportScreen
 import sh.taf.billi.ui.sms.SmsSetupScreen
 import sh.taf.billi.ui.statement.StatementImportScreen
@@ -40,7 +40,7 @@ fun FullScreenHost(
                 state.open(FullScreen.AI)
             }
         )
-        FullScreen.MERCHANT_MAPPINGS -> MerchantMappingsScreen(onBack = close)
+        FullScreen.MERCHANT_MAPPINGS -> RulesScreen(onBack = close)
         FullScreen.CATEGORIES -> CategoriesScreen(onBack = close)
         FullScreen.CURRENCY -> CurrencyScreen(onBack = close)
         FullScreen.BACKUP -> BackupScreen(onBack = close)

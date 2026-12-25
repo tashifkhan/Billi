@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import sh.taf.billi.data.SubscriptionService
 import sh.taf.billi.ui.theme.LocalBadgeShape
 
 /**
@@ -34,11 +35,22 @@ object BrandLogos {
         return found
     }
 
-    private fun lookup(merchant: String): DrawableResource? {
+    /** Every bundled logo by its key, in alphabetical order, for the icon picker. One key per logo. */
+    val all: List<Pair<String, DrawableResource>> by lazy {
+        (BRAND_LOGOS + SERVICE_LOGOS).toList().distinctBy { it.second }.sortedBy { it.first }
+    }
+
+    fun byKey(key: String): DrawableResource? = BRAND_LOGOS[key] ?: SERVICE_LOGOS[key]
+
+    /** By the words in the name, else by the service a run-together name stands for ("ANTHROPICCLAUDESUB"). */
+    private fun lookup(merchant: String): DrawableResource? =
+        byWords(merchant) ?: SubscriptionService.find(merchant)?.let { byWords(it.displayName) }
+
+    private fun byWords(merchant: String): DrawableResource? {
         val spaced = merchant.lowercase().replace(Regex("[^a-z0-9&']+"), " ").trim()
         val squashed = merchant.lowercase().replace(Regex("[^a-z0-9 ]+"), "")
         for (name in listOf(spaced, squashed)) {
-            BRAND_LOGOS.entries
+            (BRAND_LOGOS.entries + SERVICE_LOGOS.entries)
                 .filter { (key, _) -> name.containsWord(key) }
                 .maxByOrNull { (key, _) -> key.length }
                 ?.let { return it.value }

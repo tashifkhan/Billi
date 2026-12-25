@@ -186,9 +186,9 @@ fun MoreIntelligenceSection(
             onClick = onOpenAiSettings
         )
         SettingsItem(
-            title = "Merchant rules",
+            title = "Smart rules",
             subtitle = if (merchantRuleCount == 0) {
-                "Renames and categories you set"
+                "Rename, sort and give icons to payments"
             } else {
                 "$merchantRuleCount saved rule${if (merchantRuleCount == 1) "" else "s"}"
             },
