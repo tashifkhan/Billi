@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
+import sh.taf.billi.data.SubscriptionEvidence
 import sh.taf.billi.data.SubscriptionPeriod
 import sh.taf.billi.data.repository.SubscriptionItem
 import sh.taf.billi.data.repository.SubscriptionsState
@@ -107,7 +108,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel = koinViewModel()) {
                         title = "No repeating charges yet",
                         mood = BilliMood.Renewing,
                         subtitle = "Billi looks for a merchant that charges about the same amount on a steady schedule, " +
-                            "three months running or twice a year."
+                            "or a charge your bank marks as autopay."
                     )
                 }
                 return@Column
@@ -265,6 +266,16 @@ private fun Header(title: String, count: Int, trailing: String?, modifier: Modif
     }
 }
 
+/** Why it's suggested: "4 charges, monthly", or what one charge gave away. */
+internal fun evidenceLine(item: SubscriptionItem): String {
+    val last = shortDay(item.detected.lastChargedOn.toString())
+    return when (item.detected.evidence) {
+        SubscriptionEvidence.PATTERN -> "${item.detected.charges.size} charges, ${item.period.label.lowercase()}"
+        SubscriptionEvidence.AUTOPAY -> "On autopay, last charged $last"
+        SubscriptionEvidence.KNOWN_SERVICE -> "Subscription service, last charged $last"
+    }
+}
+
 /** "Renews today", "Renews tomorrow", "Renews Fri, 5 Dec", or "Was due …" when late. */
 internal fun renewLine(item: SubscriptionItem): String = when {
     item.status == sh.taf.billi.data.repository.SubscriptionItemStatus.ENDED ->
@@ -325,7 +336,7 @@ private fun SuggestionCard(
                 Column(Modifier.weight(1f)) {
                     Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${item.detected.charges.size} charges, ${item.period.label.lowercase()}",
+                        evidenceLine(item),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

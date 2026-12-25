@@ -55,8 +55,16 @@ data class SubscriptionChargeRow(
     val currency: String,
     val transactionDate: String,
     val categoryName: String?,
-    val type: String
+    val type: String,
+    /** The saved message calls this an autopay or e-mandate debit. */
+    val autopay: Boolean = false
 )
+
+/** The words banks use for a recurring debit. The row is a saved charge, so the money has moved. */
+private const val AUTOPAY_SQL =
+    "(COALESCE(t.smsBody, '') LIKE '%e-mandate%' OR COALESCE(t.smsBody, '') LIKE '%autopay%' " +
+        "OR COALESCE(t.smsBody, '') LIKE '%auto pay%' OR COALESCE(t.smsBody, '') LIKE '%upi-mandate%' " +
+        "OR COALESCE(t.smsBody, '') LIKE '%upi mandate%')"
 
 @Dao
 interface SubscriptionDao {
@@ -69,7 +77,7 @@ interface SubscriptionDao {
     @Query(
         """
         SELECT t.id, t.syncId, t.merchantName, t.note, t.amount, t.currency, t.transactionDate,
-            c.name AS categoryName, t.type
+            c.name AS categoryName, t.type, $AUTOPAY_SQL AS autopay
         FROM transactions t LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.isDeleted = 0 AND t.type = 'expense' AND t.transactionDate >= :since
             AND (COALESCE(t.merchantName, '') != '' OR t.note != '')
@@ -97,7 +105,7 @@ interface SubscriptionDao {
     @Query(
         """
         SELECT t.id, t.syncId, t.merchantName, t.note, t.amount, t.currency, t.transactionDate,
-            c.name AS categoryName, t.type
+            c.name AS categoryName, t.type, $AUTOPAY_SQL AS autopay
         FROM transactions t LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.isDeleted = 0 AND t.type = 'expense' AND t.transactionDate >= :since
             AND (COALESCE(t.merchantName, '') != '' OR t.note != '')

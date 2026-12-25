@@ -14,6 +14,7 @@ import sh.taf.billi.data.SubscriptionChargeRow
 import sh.taf.billi.data.SubscriptionDetector
 import sh.taf.billi.data.SubscriptionOverride
 import sh.taf.billi.data.SubscriptionPeriod
+import sh.taf.billi.data.SubscriptionService
 import sh.taf.billi.data.SubscriptionStatus
 import kotlinx.datetime.minus
 
@@ -165,7 +166,8 @@ class SubscriptionRepository(private val db: AppDatabase) {
             currency = row.currency,
             date = row.transactionDate,
             categoryName = row.categoryName,
-            type = row.type
+            type = row.type,
+            autopay = row.autopay
         )
 
         /**
@@ -185,7 +187,7 @@ class SubscriptionRepository(private val db: AppDatabase) {
                 return SubscriptionItem(
                     detected = d,
                     status = status,
-                    name = o?.displayName ?: d.name,
+                    name = o?.displayName ?: SubscriptionService.tidyName(d.name),
                     period = period,
                     amount = d.amount,
                     monthlyCost = d.amount * period.perYear / 12.0,
