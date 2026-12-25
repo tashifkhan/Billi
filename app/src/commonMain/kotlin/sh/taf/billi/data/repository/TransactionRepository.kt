@@ -59,6 +59,16 @@ class TransactionRepository(
         toIso = toIso
     )
 
+    /** Live SMS rows saved from a card autopay's debit text. */
+    suspend fun autopayDebits(): List<Transaction> = transactionDao.getAutopayDebits()
+
+    /** The user edited this imported row, split it, or filed it under an investment. */
+    suspend fun isTouched(transaction: Transaction): Boolean {
+        if (transaction.updatedAt != transaction.createdAt) return true
+        val syncId = transaction.syncId ?: return false
+        return db.debtDao().getEntriesForTransaction(syncId).isNotEmpty() || db.investmentDao().countClaims(syncId) > 0
+    }
+
     /**
      * Fuzzy match against already-logged transactions (SMS/manual/statement):
      * same type, same amount (±0.01), date within ±[windowDays] days — bank posting

@@ -24,6 +24,7 @@ import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.ingest.IngestResult
 import sh.taf.billi.ingest.PendingAiProcessor
 import sh.taf.billi.ingest.TransactionIngestor
+import sh.taf.billi.ingest.TransactionWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -36,7 +37,8 @@ class SmsReaderWorker(
     params: WorkerParameters,
     private val ingestor: TransactionIngestor,
     private val settingsRepository: SettingsRepository,
-    private val pendingAi: PendingAiProcessor
+    private val pendingAi: PendingAiProcessor,
+    private val writer: TransactionWriter
 ) : CoroutineWorker(appContext, params) {
 
     companion object {
@@ -163,6 +165,11 @@ class SmsReaderWorker(
             "Scan done: total=${messages.size} saved=${stats.saved} " +
                 "dup=${stats.duplicates} unrecognized=${stats.unrecognized}"
         )
+
+        // Autopay charges saved twice by versions before 2.1.3.
+        runCatching { writer.removeAutopayTwins() }
+            .onSuccess { if (it > 0) Log.i(TAG, "Removed $it second rows of autopay charges") }
+            .onFailure { Log.w(TAG, "Autopay cleanup failed", it) }
 
         // A widget-triggered scan runs with no ViewModel observing accounts, so
         // refresh the home screen widgets from here once new rows are in.

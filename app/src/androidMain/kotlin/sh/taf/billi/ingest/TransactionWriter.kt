@@ -11,6 +11,7 @@ import sh.taf.billi.notifications.NotificationImportService
 import sh.taf.billi.notifications.UNASSIGNED_ACCOUNT_TYPE
 import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
+import com.pennywiseai.parser.notification.AutopayAlert
 import com.pennywiseai.parser.notification.Channel
 import com.pennywiseai.parser.notification.Charge
 import com.pennywiseai.parser.notification.CrossChannelDedup
@@ -132,7 +133,8 @@ class TransactionWriter(
             bankName = parsed.bankName,
             merchant = normalizeMerchant(parsed.merchant),
             accountLast4 = parsed.accountLast4,
-            reference = parsed.reference
+            reference = parsed.reference,
+            autopay = AutopayAlert.of(parsed.smsBody)
         )
         if (incoming.channel == Channel.OTHER) return null
 
@@ -220,8 +222,40 @@ class TransactionWriter(
             bankName = row.bankName,
             merchant = row.merchantName,
             accountLast4 = row.accountNumber,
-            reference = row.reference
+            reference = row.reference,
+            autopay = AutopayAlert.of(row.smsBody)
         )
+    }
+
+    /**
+     * Removes the second row of autopay charges that were saved twice before
+     * [CrossChannelDedup] paired the two texts. The debit text's row stays, since
+     * it has the reference, unless only the other one was edited. A pair where
+     * both rows were edited or split is left for the user. Returns how many went.
+     */
+    suspend fun removeAutopayTwins(): Int = lock.withLock {
+        var removed = 0
+        val gone = HashSet<Int>()
+        for (debit in transactionRepository.autopayDebits()) {
+            val charge = chargeOf(debit) ?: continue
+            if (charge.autopay != AutopayAlert.DEBIT) continue
+            val twin = transactionRepository.findChargeCandidates(
+                amount = debit.amount,
+                type = debit.type,
+                fromIso = isoFromMillis(charge.timeMillis - CrossChannelDedup.AUTOPAY_WINDOW_MS),
+                toIso = isoFromMillis(charge.timeMillis + CrossChannelDedup.AUTOPAY_WINDOW_MS)
+            ).filter { row ->
+                !row.isDeleted && row.id != debit.id && row.id !in gone &&
+                    chargeOf(row)?.let {
+                        it.autopay == AutopayAlert.NO_OTP && CrossChannelDedup.verdict(it, charge) == CrossChannelDedup.Verdict.DUPLICATE
+                    } == true
+            }.minByOrNull { abs((millisFromIso(it.transactionDate) ?: 0L) - charge.timeMillis) } ?: continue
+            val extra = listOf(twin, debit).firstOrNull { !transactionRepository.isTouched(it) } ?: continue
+            gone += twin.id
+            transactionRepository.deleteTransaction(extra.id)
+            removed++
+        }
+        removed
     }
 
     private suspend fun resolveAccount(parsed: ParsedTransaction): Int {

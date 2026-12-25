@@ -230,6 +230,15 @@ interface TransactionDao {
     )
     suspend fun getAwaitingAccountList(): List<Transaction>
 
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE isDeleted = 0 AND source = 'sms' AND smsBody LIKE '%against recurring e-mandate%'
+        ORDER BY transactionDate
+        """
+    )
+    suspend fun getAutopayDebits(): List<Transaction>
+
     /**
      * Rows that could be the same charge as an incoming SMS or notification:
      * same type and amount, dated between [fromIso] and [toIso]. Deleted rows
