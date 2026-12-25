@@ -129,7 +129,7 @@ fun RuleEditor(initial: Rule, onBack: () -> Unit, viewModel: RulesViewModel = ko
                     accounts = accounts.filter { it.type != UNASSIGNED_ACCOUNT_TYPE },
                     selectedId = draft.accountId,
                     onSelect = { draft = draft.copy(accountId = it) },
-                    label = "Account"
+                    placeholder = "Any account"
                 )
                 if (draft.accountId != null) Clear("Any account") { draft = draft.copy(accountId = null) }
                 Chips(listOf("" to "Expenses and income", "expense" to "Expenses", "income" to "Income"), draft.type.orEmpty()) { picked ->
@@ -147,7 +147,8 @@ fun RuleEditor(initial: Rule, onBack: () -> Unit, viewModel: RulesViewModel = ko
                     selectedId = usable.firstOrNull { it.name == draft.setCategoryName && it.type == draft.setCategoryType }?.id,
                     onSelect = { id ->
                         categories.firstOrNull { it.id == id }?.let { draft = draft.copy(setCategoryName = it.name, setCategoryType = it.type) }
-                    }
+                    },
+                    placeholder = "Keep the category"
                 )
                 if (draft.setCategoryName != null) {
                     Clear("Don't change the category") { draft = draft.copy(setCategoryName = null, setCategoryType = null) }
@@ -302,7 +303,7 @@ private fun IconField(rule: Rule, image: ByteArray?, onClick: () -> Unit) {
             Column {
                 Text("Icon", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    if (rule.setIcon == null) "Keep the icon" else "Your icon",
+                    if (rule.setIcon == null) "Picked by Billi" else "Your icon",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )

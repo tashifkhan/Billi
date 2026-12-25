@@ -166,7 +166,7 @@ class SmsReaderWorker(
                 "dup=${stats.duplicates} unrecognized=${stats.unrecognized}"
         )
 
-        // Autopay charges saved twice by versions before 2.1.3.
+        // Autopay charges saved twice by versions before 2.2.
         runCatching { writer.removeAutopayTwins() }
             .onSuccess { if (it > 0) Log.i(TAG, "Removed $it second rows of autopay charges") }
             .onFailure { Log.w(TAG, "Autopay cleanup failed", it) }

@@ -117,7 +117,8 @@ fun RulesScreen(onBack: () -> Unit, viewModel: RulesViewModel = koinViewModel())
         }
         ExtendedFloatingActionButton(
             onClick = { editing = blankRule() },
-            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+            // The button hides its text from screen readers and reads the icon's label.
+            icon = { Icon(Icons.Rounded.Add, contentDescription = "New rule") },
             text = { Text("New rule") },
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(MaterialTheme.spacing.medium)
         )

@@ -2,7 +2,24 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
-## 2.1.3
+## 2.2.0
+
+### Smart rules
+
+- Merchant rules are now Smart rules. A rule can match on the merchant, the amount, the account, words in the bank's message, or whether money came in or out. It can rename a payment, set its category and icon, and count it as a subscription or keep it out.
+- One merchant can hold several plans. "Google Play, exactly ₹49" can become "Snapchat+" while your other Play purchases stay as they are.
+- Tap a rule to edit it, turn it off, or move it. When two rules disagree, the higher one wins. Your old renames and category rules are carried over.
+- Billi asks before a rule changes payments you already have, and shows which ones. Names and categories you set by hand are never overwritten. The rename and category switches on a transaction ask too, where they used to change past payments right away.
+- Open any payment and tap Make a rule to start from it.
+- On statement imports, your rules now win over the category the AI guessed.
+- Renaming a merchant with a rule keeps its confirmed subscription.
+
+### Icons
+
+- Tap the icon on a payment or a subscription to change it. Pick a logo, a symbol, or a picture of your own. It shows wherever that merchant appears, and syncs to your other devices.
+- Logos for 47 more apps and services, such as Claude, ChatGPT, Cursor, GitHub, iCloud, Google Play and Snapchat.
+
+### Subscriptions and imports
 
 - SBI Card autopay charges are saved once. The bank sends two texts for each one, and Billi used to save both. The next SMS scan also removes the second row from charges it already saved twice, unless you edited both.
 - SBI Card's autopay texts no longer need the AI reader.

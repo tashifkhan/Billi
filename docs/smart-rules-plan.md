@@ -1,6 +1,16 @@
 # Smart rules and merchant icons
 
-This is a plan. None of it is built yet. The duplicate autopay fix and the new subscription detection ship first, on their own.
+Built on 2026-12-25, except where "Not built" says so. The code follows this plan with the changes listed next.
+
+## What changed while building
+
+- There is no `merchant_profiles` table. "Merchant is X, use this icon" is a rule like any other, so one lookup answers it. Pictures are in `merchant_images`, as text, and sync.
+- No "Add tags" action. Tags only show up in the CSV export today.
+- Rules move up and down from a menu, not by dragging.
+- A plan keeps its key. When a rename moves every payment of a merchant, the plan's decision moves with them. A rule links a payment to a plan by giving it the plan's name.
+- The old tables stay in the database. `importLegacyRules` copies them on open, after a restore and after a sync.
+
+Not built: showing a price change on a plan, and logos for OpenCode and Midjourney, which simple-icons doesn't have.
 
 ## What's wrong today
 
@@ -95,7 +105,7 @@ Each step can ship alone. Step 3 carries the most risk, because it changes how e
 
 Tests that matter: the migration keeps every existing rename and category rule, two rules on one merchant split by amount, a hand edit survives a rule run, and an imported icon survives backup and restore.
 
-## Decisions for you
+## Decided
 
-- Should imported images sync to your other devices, or stay on the phone? The plan assumes they sync.
-- Should a new rule change past transactions by default? The plan assumes it asks each time and shows the count.
+- Imported pictures sync to your other devices.
+- A rule never changes past payments on its own. Billi asks each time and shows which payments would change.
