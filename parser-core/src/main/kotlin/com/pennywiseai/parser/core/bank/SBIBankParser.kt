@@ -1,6 +1,7 @@
 package com.pennywiseai.parser.core.bank
 
 import com.pennywiseai.parser.core.MandateInfo
+import com.pennywiseai.parser.core.ParsedAvailableCredit
 import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
 import java.math.BigDecimal
@@ -44,7 +45,10 @@ class SBIBankParser : BaseIndianBankParser() {
 
     override fun parse(smsBody: String, sender: String, timestamp: Long): ParsedTransaction? {
         // Normalize Unicode text (SBI Card uses Mathematical Sans-Serif characters in RCS)
-        val normalizedBody = normalizeUnicodeText(smsBody)
+        val unicodeBody = normalizeUnicodeText(smsBody)
+        // Dash variants become "-" first: stripping them outright glued the
+        // mobile mask to the payer's name, so a leading X was eaten as mask.
+        val normalizedBody = unicodeBody.replace(DASH_VARIANTS, "-").replace(NON_ASCII, "")
 
         val parsed = super.parse(normalizedBody, sender, timestamp) ?: return null
 
@@ -83,17 +87,25 @@ class SBIBankParser : BaseIndianBankParser() {
                 type = transactionType,
                 merchant = merchant ?: parsed.merchant,
                 creditLimit = creditLimit,
-                isFromCard = true
+                isFromCard = true,
+                reportedAvailableCredit = if (transactionType == TransactionType.CREDIT && parsed.amount > BigDecimal.ZERO) {
+                    reportedAvailability(unicodeBody)
+                } else null
             )
         }
 
         return parsed
     }
 
-    private fun normalizeUnicodeText(text: String): String {
-        // NFKD decomposes Unicode Math Sans-Serif characters to ASCII equivalents
-        return Normalizer.normalize(text, Normalizer.Form.NFKD)
-            .replace(NON_ASCII, "")
+    private fun normalizeUnicodeText(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKD)
+
+    private fun reportedAvailability(message: String): ParsedAvailableCredit? {
+        // The card-specific legacy parser also accepts payments and generic "Limit" values.
+        // Require the verified purchase prefix and keep the original field's punctuation/currency.
+        if (!VERIFIED_CARD_PURCHASE.containsMatchIn(message)) return null
+        val label = REPORTED_LIMIT_LABEL.findAll(message).take(2).toList().singleOrNull() ?: return null
+        val value = REPORTED_RUPEE_LIMIT.matchAt(message, label.range.last + 1) ?: return null
+        return groupedCardAvailability(value.groupValues[1], "INR")
     }
 
     private fun extractCreditCardMerchant(message: String): String? {
@@ -316,6 +328,24 @@ class SBIBankParser : BaseIndianBankParser() {
             }
         }
 
+        // IMPS credit from a person: the payer follows the linked mobile
+        // number - "by a/c linked to mobile XXXXXXXXXX-NAME (IMPS Ref no ...)".
+        // Without this the base "to ..." pattern read "mobile ...-NAME (IMPS".
+        // Captured up to the "(" of the IMPS metadata (not every period), so a
+        // dotted name like "SAMPLE Q. USER" stays whole. parse() normalizes
+        // dash variants to "-" first; the separator stays optional for the
+        // separator-free form the bank sometimes sends.
+        val linkedMobilePattern = Regex(
+            """linked\s+to\s+mobile\s+[X*\d]+\s*[-–]?\s*([^(\n]+)""",
+            RegexOption.IGNORE_CASE
+        )
+        linkedMobilePattern.find(message)?.let { match ->
+            val merchant = cleanMerchantName(match.groupValues[1].trim().trimEnd('.', ',', ';', '-'))
+            if (isValidMerchantName(merchant)) {
+                return merchant
+            }
+        }
+
         // Pattern 0: trf to Merchant (UPI format)
         val trfPattern =
             Regex("""trf\s+to\s+([^.\n]+?)(?:\s+Ref|\s+ref|$)""", RegexOption.IGNORE_CASE)
@@ -499,7 +529,7 @@ class SBIBankParser : BaseIndianBankParser() {
 
     override fun isTransactionMessage(message: String): Boolean {
         // Normalize Unicode first (SBI Card uses Math Sans-Serif characters)
-        val normalizedMessage = normalizeUnicodeText(message)
+        val normalizedMessage = normalizeUnicodeText(message).replace(NON_ASCII, "")
         val lowerMessage = normalizedMessage.lowercase()
 
         // Skip e-statement notifications
@@ -693,6 +723,17 @@ class SBIBankParser : BaseIndianBankParser() {
             RegexOption.IGNORE_CASE
         )
         val NON_ASCII = Regex("[^\\p{ASCII}]")
+        // Hyphen, non-breaking hyphen, figure dash, en/em dash and friends.
+        val DASH_VARIANTS = Regex("[\\u2010\\u2011\\u2012\\u2013\\u2014\\u2015]")
+        val VERIFIED_CARD_PURCHASE = Regex(
+            """^\s*Rs\.?\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+spent\s+on\s+your\s+SBI\s+Credit\s+Card\s+ending\s+(?:with\s+)?[0-9]{4}\b""",
+            RegexOption.IGNORE_CASE
+        )
+        val REPORTED_LIMIT_LABEL = Regex("""(?:^|\.\s*)(?:Your\s+)?available\s+limit\s+is\b""", RegexOption.IGNORE_CASE)
+        val REPORTED_RUPEE_LIMIT = Regex(
+            """\s*Rs\.?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![\d,]|\.\d)(?:\s*$|\.\s*(?:$|If\s+not\s+done\s+by\s+you\b))""",
+            RegexOption.IGNORE_CASE
+        )
         val TXN_NUMBER_AMOUNT = Regex("""transaction\s+number\s+\d+\s+for\s+Rs\.?\s*([0-9,]+(?:\.\d{2})?)""", RegexOption.IGNORE_CASE)
         val PAYMENT_OF_AMOUNT = Regex("""payment\s+of\s+Rs\.?\s*([0-9,]+(?:\.\d{2})?)""", RegexOption.IGNORE_CASE)
         val SPENT_AMOUNT = Regex("""Rs\.?\s*([0-9,]+(?:\.\d{2})?)\s+spent""", RegexOption.IGNORE_CASE)

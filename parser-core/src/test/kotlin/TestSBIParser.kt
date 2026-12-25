@@ -1,3 +1,4 @@
+import com.pennywiseai.parser.core.ParsedAvailableCredit
 import com.pennywiseai.parser.core.TransactionType
 import com.pennywiseai.parser.core.bank.SBIBankParser
 import com.pennywiseai.parser.core.test.ExpectedTransaction
@@ -27,7 +28,77 @@ class SBIBankParserTest {
                 expected = ExpectedTransaction(
                     amount = BigDecimal("500"),
                     currency = "INR",
-                    type = TransactionType.EXPENSE
+                    type = TransactionType.EXPENSE,
+                    expectNullReportedAvailableCredit = true
+                )
+            ),
+            ParserTestCase(
+                name = "IMPS credit from a person - payer after the linked mobile number",
+                message = "Dear Customer, Your a/c no. XXXXXXXX1234 is credited by Rs.2500.50 on 12-11-26 by a/c linked to mobile XXXXXXXXXX-SAMPLE USER (IMPS Ref no 510048508040).If not done by you, call 1800000000. -SBI",
+                sender = "AD-SBINB-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("2500.50"),
+                    currency = "INR",
+                    type = TransactionType.INCOME,
+                    merchant = "SAMPLE USER",
+                    reference = "510048508040",
+                    accountLast4 = "1234"
+                )
+            ),
+            ParserTestCase(
+                name = "IMPS credit from a person - dotted payer name stays whole",
+                message = "Dear Customer, Your a/c no. XXXXXXXX1234 is credited by Rs.2500.50 on 12-11-26 by a/c linked to mobile XXXXXXXXXX-SAMPLE Q. USER (IMPS Ref no 510048508040).If not done by you, call 1800000000. -SBI",
+                sender = "AD-SBINB-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("2500.50"),
+                    currency = "INR",
+                    type = TransactionType.INCOME,
+                    merchant = "SAMPLE Q. USER",
+                    reference = "510048508040",
+                    accountLast4 = "1234"
+                )
+            ),
+            ParserTestCase(
+                // parse() normalizes dash variants to "-" before stripping
+                // non-ASCII characters.
+                name = "IMPS credit from a person - en dash separator",
+                message = "Dear Customer, Your a/c no. XXXXXXXX1234 is credited by Rs.2500.50 on 12-11-26 by a/c linked to mobile XXXXXXXXXX\u2013SAMPLE USER (IMPS Ref no 510048508040).If not done by you, call 1800000000. -SBI",
+                sender = "AD-SBINB-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("2500.50"),
+                    currency = "INR",
+                    type = TransactionType.INCOME,
+                    merchant = "SAMPLE USER",
+                    reference = "510048508040",
+                    accountLast4 = "1234"
+                )
+            ),
+            ParserTestCase(
+                // The payer's own leading X must not be eaten by the mobile mask.
+                name = "IMPS credit from a person - X-initial payer after an en dash",
+                message = "Dear Customer, Your a/c no. XXXXXXXX1234 is credited by Rs.2500.50 on 12-11-26 by a/c linked to mobile XXXXXXXXXX\u2013XAMPLE USER (IMPS Ref no 510048508040).If not done by you, call 1800000000. -SBI",
+                sender = "AD-SBINB-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("2500.50"),
+                    currency = "INR",
+                    type = TransactionType.INCOME,
+                    merchant = "XAMPLE USER",
+                    reference = "510048508040",
+                    accountLast4 = "1234"
+                )
+            ),
+            ParserTestCase(
+                // Spaces around the separator must not end up in the payer name.
+                name = "IMPS credit from a person - spaces around the separator",
+                message = "Dear Customer, Your a/c no. XXXXXXXX1234 is credited by Rs.2500.50 on 12-11-26 by a/c linked to mobile XXXXXXXXXX - SAMPLE USER (IMPS Ref no 510048508040).If not done by you, call 1800000000. -SBI",
+                sender = "AD-SBINB-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("2500.50"),
+                    currency = "INR",
+                    type = TransactionType.INCOME,
+                    merchant = "SAMPLE USER",
+                    reference = "510048508040",
+                    accountLast4 = "1234"
                 )
             ),
             ParserTestCase(
@@ -91,7 +162,8 @@ class SBIBankParserTest {
                     type = TransactionType.CREDIT,
                     merchant = "SUPREMEGOURMET",
                     accountLast4 = "5667",
-                    isFromCard = true
+                    isFromCard = true,
+                    expectNullReportedAvailableCredit = true
                 )
             ),
             ParserTestCase(
@@ -104,7 +176,8 @@ class SBIBankParserTest {
                     type = TransactionType.CREDIT,
                     accountLast4 = "1234",
                     isFromCard = true,
-                    creditLimit = BigDecimal("1235.00")
+                    creditLimit = BigDecimal("1235.00"),
+                    reportedAvailableCredit = ParsedAvailableCredit(BigDecimal("1235.00"), "INR")
                 )
             ),
             ParserTestCase(
@@ -117,7 +190,8 @@ class SBIBankParserTest {
                     type = TransactionType.INCOME,
                     accountLast4 = "5667",
                     isFromCard = true,
-                    creditLimit = BigDecimal("48355.45")
+                    creditLimit = BigDecimal("48355.45"),
+                    expectNullReportedAvailableCredit = true
                 )
             ),
             ParserTestCase(
@@ -225,6 +299,60 @@ class SBIBankParserTest {
             handleCases = handleCases,
             suiteName = "SBI Card"
         )
+    }
+
+    @TestFactory
+    fun `sbi reports only the verified explicit rupee availability`(): List<DynamicTest> {
+        val purchase = "Rs.259.00 spent on your SBI Credit Card ending with 1234 on 15Jan26."
+        fun expected(legacyLimit: String? = null, reported: String? = null) = ExpectedTransaction(
+            amount = BigDecimal("259.00"), currency = "INR", type = TransactionType.CREDIT,
+            accountLast4 = "1234", isFromCard = true, creditLimit = legacyLimit?.let(::BigDecimal),
+            reportedAvailableCredit = reported?.let { ParsedAvailableCredit(BigDecimal(it), "INR") },
+            expectNullReportedAvailableCredit = reported == null
+        )
+        val cases = listOf(
+            ParserTestCase(
+                name = "Zero available credit at the end of the notice",
+                message = purchase + " Your available limit is Rs.0.00.",
+                sender = "SBICRD", expected = expected("0.00", reported = "0.00")
+            ),
+            ParserTestCase(
+                name = "Legacy generic total limit is not a bank-reported available figure",
+                message = purchase + " Total credit limit Rs.45,000.00.",
+                sender = "SBICRD", expected = expected("45000.00")
+            ),
+            ParserTestCase(
+                name = "An available balance is not available credit",
+                message = purchase + " Your available balance is Rs.1,235.00.",
+                sender = "SBICRD", expected = expected()
+            ),
+            ParserTestCase(
+                name = "Unverified foreign currency field is not inferred as INR",
+                message = purchase + " Your available limit is USD 1,235.00.",
+                sender = "SBICRD", expected = expected()
+            ),
+            ParserTestCase(
+                name = "A conflicting currency symbol is not discarded from the typed field",
+                message = purchase + " Your available limit is Rs.1,235.00 €.",
+                sender = "SBICRD", expected = expected("1235.00")
+            ),
+            ParserTestCase(
+                name = "Malformed amount grouping keeps only the legacy parser behavior",
+                message = purchase + " Your available limit is Rs.12,34.56.",
+                sender = "SBICRD", expected = expected("1234.56")
+            ),
+            ParserTestCase(
+                name = "A third fractional digit must not become a truncated availability",
+                message = purchase + " Your available limit is Rs.1,235.005.",
+                sender = "SBICRD", expected = expected("1235.00")
+            ),
+            ParserTestCase(
+                name = "Repeated availability fields cannot prove one bank-reported amount",
+                message = purchase + " Your available limit is Rs.1,235.00. Your available limit is Rs.50.00.",
+                sender = "SBICRD", expected = expected("1235.00")
+            )
+        )
+        return ParserTestUtils.runTestSuite(SBIBankParser(), cases, suiteName = "SBI reported available credit")
     }
 
     @TestFactory

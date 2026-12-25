@@ -1,5 +1,6 @@
 package com.pennywiseai.parser.core.bank
 
+import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
 import java.math.BigDecimal
 
@@ -9,6 +10,15 @@ import java.math.BigDecimal
 class AxisBankParser : BaseIndianBankParser() {
 
     override fun getBankName() = "Axis Bank"
+
+    override fun parse(smsBody: String, sender: String, timestamp: Long): ParsedTransaction? {
+        val parsed = super.parse(smsBody, sender, timestamp) ?: return null
+        if (parsed.type != TransactionType.CREDIT || parsed.amount <= BigDecimal.ZERO) return parsed
+        val card = CARD_SPEND.find(smsBody)?.groupValues?.get(1) ?: OLDER_CARD_SPEND.find(smsBody)?.groupValues?.get(1)
+        if (card == null || card != parsed.accountLast4) return parsed
+        val available = labeledCardAvailability(smsBody, AVAILABLE_CREDIT_LABEL, "INR") ?: return parsed
+        return parsed.copy(reportedAvailableCredit = available)
+    }
 
     override fun canHandle(sender: String): Boolean {
         val normalizedSender = sender.uppercase()
@@ -203,7 +213,18 @@ class AxisBankParser : BaseIndianBankParser() {
         }
 
         // Fall back to base class patterns
-        return super.extractMerchant(message, sender)
+        super.extractMerchant(message, sender)?.let { return it }
+
+        // IMPS narration names no payee ("Ref: IMPS/P2A/RRN/..."): label it by
+        // direction instead of leaving no merchant at all. Last, so a real
+        // payee anywhere in the message still wins.
+        // Operation codes are alphanumeric: P2A (person to account), P2M, ...
+        if (Regex("""\bIMPS[/-][A-Z0-9]{3}[/-]""", RegexOption.IGNORE_CASE).containsMatchIn(message)) {
+            // Same direction the row is typed with, so "received"/"deposited" count too.
+            val incoming = extractTransactionType(message) == TransactionType.INCOME
+            return if (incoming) "IMPS Credit" else "IMPS Debit"
+        }
+        return null
     }
 
     override fun extractAccountLast4(message: String): String? {
@@ -244,6 +265,12 @@ class AxisBankParser : BaseIndianBankParser() {
             RegexOption.IGNORE_CASE
         )
         upiRefPattern.find(message)?.let { match ->
+            return match.groupValues[1]
+        }
+
+        // IMPS RRN: "Ref: IMPS/P2A/510048508040/..." (operation codes can hold digits).
+        val impsRefPattern = Regex("""IMPS/[A-Z0-9]{3}/(\d{6,})""", RegexOption.IGNORE_CASE)
+        impsRefPattern.find(message)?.let { match ->
             return match.groupValues[1]
         }
 
@@ -311,6 +338,16 @@ class AxisBankParser : BaseIndianBankParser() {
     }
 
     private companion object {
+        const val SPEND_AMOUNT = """(?:[0-9,]+(?:\.\d{1,2})?|\.\d{1,2})"""
+        val CARD_SPEND = Regex(
+            """^\s*Spent\s+[A-Z]{3}\s+$SPEND_AMOUNT\s+(?:using\s+)?Axis\s+Bank\s+(?:Credit\s+)?Card\s+no\.\s*[X*]*([0-9]{4})(?!\d)""",
+            RegexOption.IGNORE_CASE
+        )
+        val OLDER_CARD_SPEND = Regex(
+            """^\s*Spent\s+Card\s+no\.\s*[X*]*([0-9]{4})(?!\d)\s+[A-Z]{3}\s+$SPEND_AMOUNT(?=\s|$)""",
+            RegexOption.IGNORE_CASE
+        )
+        val AVAILABLE_CREDIT_LABEL = Regex("""\b(?:Avl\s+(?:Limit|Lmt)|Available\s+Limit)\b\s*:?""", RegexOption.IGNORE_CASE)
         val DLT_SENDER = Regex("^[A-Z]{2}-AXIS(?:-S)?$")
     }
 }

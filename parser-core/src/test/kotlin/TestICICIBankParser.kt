@@ -1,3 +1,4 @@
+import com.pennywiseai.parser.core.ParsedAvailableCredit
 import com.pennywiseai.parser.core.TransactionType
 import com.pennywiseai.parser.core.bank.ICICIBankParser
 import com.pennywiseai.parser.core.test.ExpectedTransaction
@@ -7,6 +8,26 @@ import org.junit.jupiter.api.*
 import java.math.BigDecimal
 
 class ICICIBankParserTest {
+
+    @TestFactory
+    fun `ICICI ignores incomplete or ambiguous available credit while keeping the purchase`(): List<DynamicTest> {
+        val card = "USD 20.00 spent using ICICI Bank Card XX1234 on 01-Jan-30 on TEST SHOP."
+        val expected = ExpectedTransaction(
+            amount = BigDecimal("20.00"), currency = "USD", type = TransactionType.CREDIT,
+            accountLast4 = "1234", expectNullReportedAvailableCredit = true
+        )
+        val fields = listOf(
+            "bare limit" to "Credit Limit: INR 1500.00.",
+            "explicit deposit balance label" to "Available Balance: INR 1500.00.",
+            "wrong currency" to "Avl Limit: USD 1500.00.",
+            "ambiguous currencies" to "Avl Limit: INR 1500.00 USD.",
+            "truncated decimal would change the amount" to "Avl Limit: INR 1500.001.",
+            "repeated availability label" to "Avl Limit: INR 1500.00. Available Limit: INR 2500.00."
+        )
+        return ParserTestUtils.runTestSuite(ICICIBankParser(), fields.map { (name, field) ->
+            ParserTestCase(name, "$card $field", "JM-ICICIT-S", expected)
+        })
+    }
 
     @TestFactory
     fun `icici parser handles currency and autopay flows`(): List<DynamicTest> {
@@ -28,7 +49,8 @@ class ICICIBankParserTest {
                     currency = "USD",
                     type = TransactionType.CREDIT,
                     merchant = "1xJetBrains AI",
-                    accountLast4 = "7004"
+                    accountLast4 = "7004",
+                    reportedAvailableCredit = ParsedAvailableCredit(BigDecimal("1795899.53"), "INR")
                 )
             ),
             ParserTestCase(
@@ -40,7 +62,8 @@ class ICICIBankParserTest {
                     currency = "EUR",
                     type = TransactionType.CREDIT,
                     merchant = "Amazon DE",
-                    accountLast4 = "1234"
+                    accountLast4 = "1234",
+                    reportedAvailableCredit = ParsedAvailableCredit(BigDecimal("200000.00"), "INR")
                 )
             ),
             ParserTestCase(
@@ -52,7 +75,8 @@ class ICICIBankParserTest {
                     currency = "INR",
                     type = TransactionType.CREDIT,
                     merchant = "Swiggy",
-                    accountLast4 = "5678"
+                    accountLast4 = "5678",
+                    reportedAvailableCredit = ParsedAvailableCredit(BigDecimal("150000.00"), "INR")
                 )
             ),
             ParserTestCase(
@@ -71,6 +95,42 @@ class ICICIBankParserTest {
                     type = TransactionType.EXPENSE,
                     merchant = "Netflix Entertainment Ser",
                     balance = BigDecimal("10000.00"),
+                    reference = "421723106963"
+                )
+            ),
+            ParserTestCase(
+                name = "Auto debit skipped because the bill was already paid",
+                message = "Auto debit of SAMPLEFIBER bill of Rs 1234.50 for 100000000001 not processed as bill already paid via ICICI Bank on 01-Jan-30",
+                sender = "BP-ICICIT-S",
+                shouldParse = false
+            ),
+            ParserTestCase(
+                name = "Actual debit that also mentions a skipped duplicate",
+                message = "Your account has been debited with Rs 649.00 towards Netflix Entertainment Ser for AutoPay MERCHANTMANDATE. RRN 421723106963. Duplicate request not processed as bill already paid.",
+                sender = "AX-ICICIT-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("649.00"),
+                    currency = "INR",
+                    type = TransactionType.EXPENSE,
+                    merchant = "Netflix Entertainment Ser",
+                    reference = "421723106963"
+                )
+            ),
+            ParserTestCase(
+                name = "Personal loan advert",
+                message = "Get a Personal Loan up to Rs 10 lakh credited to your Savings Account through your ICICI Bank Credit Card. Give a missed call to 08000000000. T&Cs apply.",
+                sender = "JM-ICICIS-P",
+                shouldParse = false
+            ),
+            ParserTestCase(
+                name = "Actual debit with a loan advert appended",
+                message = "Your account has been debited with Rs 649.00 towards Netflix Entertainment Ser for AutoPay MERCHANTMANDATE. RRN 421723106963. Get a Personal Loan up to Rs 10 lakh.",
+                sender = "AX-ICICIT-S",
+                expected = ExpectedTransaction(
+                    amount = BigDecimal("649.00"),
+                    currency = "INR",
+                    type = TransactionType.EXPENSE,
+                    merchant = "Netflix Entertainment Ser",
                     reference = "421723106963"
                 )
             ),

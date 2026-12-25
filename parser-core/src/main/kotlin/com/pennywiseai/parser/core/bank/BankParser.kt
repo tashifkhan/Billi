@@ -32,6 +32,9 @@ abstract class BankParser {
 
         // National Stock Exchange as a whole word; plain "nse" also matches "finserv"/"expense".
         private val NSE_WORD = Regex("""\bnse\b""")
+        // Short investment words that also sit inside names: "gossip", "ankit enterprises",
+        // "hippo", "website". Whole words only (#1801).
+        private val SHORT_INVESTMENT_WORD = Regex("""\b(?:sip|kite|ipo|bse|elss)\b""")
         /** ACH/NACH/ECS as a word, or glued to ICICI's "Info" ("InfoACH*…"). Lowercase input. */
         private val AUTO_PAY_RAIL = Regex("""(?:\b|info)(?:n?ach|ecs)\b""")
 
@@ -42,6 +45,8 @@ abstract class BankParser {
         private val LOAN_REPAYMENT = Regex("""\bloans?\b|\bemi\b""")
 
         private val ONE_TIME_PASSWORD = Regex("""one[-\s]?time password""")
+        private val OTP_WORD = Regex("""(?<![a-z])otps?(?![a-z])""")
+        private val ASBA_WORD = Regex("""\basba\b""")
 
         /** Debit verbs that mark a convert-to-EMI SMS as a completed payment, not an offer. */
         private val EMI_DEBIT_VERB = Regex("""\b(debited|deducted|spent|charged|withdrawn)\b""")
@@ -53,6 +58,12 @@ abstract class BankParser {
         // "NEFT … for Rs. X has been credited to the beneficiary account": delivery
         // report for an outgoing transfer already booked from its debit SMS.
         private val CREDITED_TO_BENEFICIARY = Regex("""\bcredited\s+to\s+(?:the\s+)?beneficiary\b""")
+
+        // No digit may come before it: a loan ad appended to a real transaction alert
+        // follows that alert's own amount, and the alert must still parse.
+        private val LOAN_AD = Regex("""^\D*\bloan\s+(?:of\s+)?up\s?to\s+(?:rs|inr|₹)""")
+
+        private val MONEY_MOVED = Regex("""\b(?:debited|credited|refund(?:ed)?|reversed)\b""")
 
         private val CURRENCY_BEFORE_AMOUNT = Regex("""([A-Z]{3})\s*[0-9,]+(?:\.\d{2})?""", RegexOption.IGNORE_CASE)
 
@@ -201,7 +212,7 @@ abstract class BankParser {
         val lowerMessage = message.lowercase()
 
         // Skip OTP messages
-        if (lowerMessage.contains("otp") ||
+        if (OTP_WORD.containsMatchIn(lowerMessage) ||
             // Hyphenated "One-Time Password" (Amex SafeKey) used to slip through
             // and got booked as a card spend.
             lowerMessage.contains(ONE_TIME_PASSWORD) ||
@@ -214,7 +225,18 @@ abstract class BankParser {
         if (lowerMessage.contains("offer") ||
             lowerMessage.contains("discount") ||
             lowerMessage.contains("cashback offer") ||
-            lowerMessage.contains("win ")
+            lowerMessage.contains("win ") ||
+            LOAN_AD.containsMatchIn(lowerMessage)
+        ) {
+            return true
+        }
+
+        // Skip auto-debits the bank dropped because the bill was settled another way:
+        // "Auto debit of … not processed as bill already paid". The "paid" there is
+        // the earlier payment, not this debit.
+        if (lowerMessage.contains("not processed") &&
+            lowerMessage.contains("already paid") &&
+            !MONEY_MOVED.containsMatchIn(lowerMessage)
         ) {
             return true
         }
@@ -237,7 +259,7 @@ abstract class BankParser {
 
         // Skip IPO/ASBA fund blocking — the money is earmarked, not debited.
         // ("Your ASBA application ... value of Rs X is blocked in your ... account")
-        if (lowerMessage.contains("asba") ||
+        if (ASBA_WORD.containsMatchIn(lowerMessage) ||
             lowerMessage.contains("is blocked in your")
         ) {
             return true
@@ -389,7 +411,6 @@ abstract class BankParser {
             "groww",
             "zerodha",
             "upstox",
-            "kite",
             "kuvera",
             "paytm money",
             "etmoney",
@@ -410,9 +431,6 @@ abstract class BankParser {
 
             // Investment types
             "mutual fund",
-            "sip",                          // Systematic Investment Plan
-            "elss",                         // Tax saving funds
-            "ipo",                          // Initial Public Offering
             "folio",                        // Mutual fund folio
             "demat",
             "stockbroker",
@@ -420,12 +438,13 @@ abstract class BankParser {
             "sovereign gold",               // Sovereign Gold Bonds
 
             // Stock exchanges
-            "bse",                          // Bombay Stock Exchange
             "cdsl",                         // Central Depository Services
             "nsdl"                          // National Securities Depository
         )
 
         if (NSE_WORD.containsMatchIn(lowerMessage)) return true
+        // SIP, Kite, IPO, BSE, ELSS
+        if (SHORT_INVESTMENT_WORD.containsMatchIn(lowerMessage)) return true
         if (investmentKeywords.any { lowerMessage.contains(it) }) return true
 
         // Auto-pay rails (excluding mandate/UMRN to avoid subscription false
