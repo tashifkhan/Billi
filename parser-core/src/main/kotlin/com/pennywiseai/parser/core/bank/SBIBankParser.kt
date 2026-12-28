@@ -318,6 +318,9 @@ class SBIBankParser : BaseIndianBankParser() {
     }
 
     override fun extractMerchant(message: String, sender: String): String? {
+        // A benefit paid by the government names no payer: "DBT/Govt. payment of Rs. 2,000.00 credited …"
+        if (message.contains("DBT/Govt. payment", ignoreCase = true)) return "Government payment"
+
         // Pattern for "done at <location>": "done at -string of number redacted- on"
         val doneAtPattern =
             Regex("""done\s+at\s+([^.\n]+?)(?:\s+on\s+|$)""", RegexOption.IGNORE_CASE)
@@ -416,6 +419,11 @@ class SBIBankParser : BaseIndianBankParser() {
         val debitCardPattern =
             Regex("""by\s+SBI\s+Debit\s+Card\s+([\w\-]+)""", RegexOption.IGNORE_CASE)
         debitCardPattern.find(message)?.let { match ->
+            return extractLast4Digits(match.groupValues[1])
+        }
+
+        // "credited to your Acc No. XXXXX861309"
+        Regex("""\bAcc\s+No\.?\s*([X*\d]*\d{4})(?![X*\d])""", RegexOption.IGNORE_CASE).find(message)?.let { match ->
             return extractLast4Digits(match.groupValues[1])
         }
 
@@ -610,8 +618,7 @@ class SBIBankParser : BaseIndianBankParser() {
      */
     private fun isMandateDebit(message: String): Boolean = MANDATE_DEBIT.containsMatchIn(message)
 
-    override fun isEMandateNotification(message: String): Boolean =
-        !isMandateDebit(message) && super.isEMandateNotification(message)
+    override fun isEMandateNotification(message: String): Boolean = !isMandateDebit(message) && super.isEMandateNotification(message)
 
     /**
      * Checks if this is a UPI-Mandate notification (not a transaction).
