@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.foundation.border
@@ -56,13 +58,14 @@ internal fun AccountCardsView(
     transactionsByAccount: Map<Int, List<TransactionWithDetails>>,
     currency: String,
     onOpenActions: (Account) -> Unit,
+    onStatement: (Account) -> Unit,
     onOpenTransaction: (Int) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 760.dp) {
-            AccountCardsWide(accounts, transactionsByAccount, currency, onOpenActions, onOpenTransaction)
+            AccountCardsWide(accounts, transactionsByAccount, currency, onOpenActions, onStatement, onOpenTransaction)
         } else {
-            AccountCarousel(accounts, transactionsByAccount, currency, onOpenActions, onOpenTransaction)
+            AccountCarousel(accounts, transactionsByAccount, currency, onOpenActions, onStatement, onOpenTransaction)
         }
     }
 }
@@ -78,6 +81,7 @@ private fun AccountCardsWide(
     transactionsByAccount: Map<Int, List<TransactionWithDetails>>,
     currency: String,
     onOpenActions: (Account) -> Unit,
+    onStatement: (Account) -> Unit,
     onOpenTransaction: (Int) -> Unit
 ) {
     var selectedId by remember { mutableStateOf(accounts.firstOrNull()?.id) }
@@ -126,7 +130,7 @@ private fun AccountCardsWide(
             VerticalScrollbarFor(gridState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            AccountTransactions(current, transactionsByAccount, currency, onOpenTransaction)
+            AccountTransactions(current, transactionsByAccount, currency, onStatement, onOpenTransaction)
         }
     }
 }
@@ -136,18 +140,11 @@ private fun AccountTransactions(
     account: Account?,
     transactionsByAccount: Map<Int, List<TransactionWithDetails>>,
     currency: String,
+    onStatement: (Account) -> Unit,
     onOpenTransaction: (Int) -> Unit
 ) {
     val accountTx = account?.let { transactionsByAccount[it.id] }.orEmpty()
-    Text(
-        text = account?.let { "${it.name} · Transactions" } ?: "Transactions",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(
-            horizontal = MaterialTheme.spacing.medium,
-            vertical = MaterialTheme.spacing.extraSmall
-        )
-    )
+    HistoryHeader(account, onStatement)
     if (accountTx.isEmpty()) {
         EmptyState(
             title = "Nothing here yet",
@@ -197,6 +194,7 @@ private fun AccountCarousel(
     transactionsByAccount: Map<Int, List<TransactionWithDetails>>,
     currency: String,
     onOpenActions: (Account) -> Unit,
+    onStatement: (Account) -> Unit,
     onOpenTransaction: (Int) -> Unit
 ) {
     // M3 multi-browse carousel — same layout as m3.material.io / Compose samples:
@@ -229,16 +227,7 @@ private fun AccountCarousel(
             )
         }
 
-        Text(
-            text = currentAccount?.let { "${it.name} · Transactions" } ?: "Transactions",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(
-                horizontal = MaterialTheme.spacing.medium,
-                vertical = MaterialTheme.spacing.extraSmall
-            )
-        )
-
+        HistoryHeader(currentAccount, onStatement)
         if (accountTx.isEmpty()) {
             EmptyState(
                 title = "Nothing here yet",
@@ -273,6 +262,26 @@ private fun AccountCarousel(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HistoryHeader(account: Account?, onStatement: (Account) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            account?.let { "${it.name} · Transactions" } ?: "Transactions",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (account != null) {
+            TextButton(onClick = { onStatement(account) }) { Text("Statement") }
         }
     }
 }

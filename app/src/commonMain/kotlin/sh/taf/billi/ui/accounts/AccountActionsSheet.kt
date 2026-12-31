@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,15 +29,16 @@ import sh.taf.billi.ui.theme.spacing
 internal fun AccountActionsSheet(
     account: Account,
     onDismiss: () -> Unit,
+    onStatement: () -> Unit,
     onRename: () -> Unit,
     onUpdateBalance: () -> Unit,
     onSetDefault: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val actionCount = if (account.isDefault) 3 else 4
+    val actionCount = if (account.isDefault) 4 else 5
     AdaptiveSheet(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier
+            modifier = Modifier.verticalScroll(rememberScrollState())
                 .padding(horizontal = MaterialTheme.spacing.medium)
                 .padding(bottom = MaterialTheme.spacing.large)
         ) {
@@ -66,12 +70,21 @@ internal fun AccountActionsSheet(
                     iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     onClick = onUpdateBalance
                 )
+                SettingsItem(
+                    title = "Account statement",
+                    subtitle = "Review totals and export transactions",
+                    icon = Icons.Rounded.Description,
+                    position = groupPositionOf(2, actionCount),
+                    iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    onClick = onStatement
+                )
                 if (!account.isDefault) {
                     SettingsItem(
                         title = "Set as default",
                         subtitle = "Preselected when adding transactions",
                         icon = Icons.Rounded.Star,
-                        position = groupPositionOf(2, actionCount),
+                        position = groupPositionOf(3, actionCount),
                         iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         onClick = onSetDefault

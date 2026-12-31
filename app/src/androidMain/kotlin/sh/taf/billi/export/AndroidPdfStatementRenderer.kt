@@ -1,6 +1,9 @@
 package sh.taf.billi.export
 
+import android.graphics.Canvas
+import android.graphics.pdf.PdfDocument
 import sh.taf.billi.data.TransactionWithDetails
+import sh.taf.billi.ui.format.formatMoneyAmount
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -10,30 +13,51 @@ import java.io.ByteArrayOutputStream
 
 /** The multi-page A4 PDF statement, drawn with Android's PdfDocument. */
 class AndroidPdfStatementRenderer : PdfStatementRenderer {
-    override suspend fun render(currency: String, txList: List<TransactionWithDetails>): ByteArray =
-        withContext(Dispatchers.IO) {
-            val pdfDocument = android.graphics.pdf.PdfDocument()
+    override suspend fun render(
+        currency: String,
+        txList: List<TransactionWithDetails>,
+        statement: AccountStatement?
+    ): ByteArray = withContext(Dispatchers.IO) {
+        val document = PdfDocument()
+        try {
+            drawPages(currency, txList, statement) { info, draw ->
+                val page = document.startPage(info)
+                try {
+                    draw(page.canvas)
+                } finally {
+                    document.finishPage(page)
+                }
+            }
+            ByteArrayOutputStream().also { document.writeTo(it) }.toByteArray()
+        } finally {
+            document.close()
+        }
+    }
 
-            val pageWidth = 595 // A4
-            val pageHeight = 842
-            val margin = 40f
-            val rowHeight = 24f
-            val headerHeight = 35f
-            val yStart = 140f
-            val rowsPerPage =
-                ((pageHeight - yStart - margin) / rowHeight).toInt().coerceAtLeast(1)
+    internal fun drawPages(
+        currency: String,
+        txList: List<TransactionWithDetails>,
+        statement: AccountStatement?,
+        drawPage: (PdfDocument.PageInfo, (Canvas) -> Unit) -> Unit
+    ) {
+        val pageWidth = 595 // A4
+        val pageHeight = 842
+        val margin = 40f
+        val rowHeight = 24f
+        val headerHeight = 35f
+        val yStart = 140f
+        val rowsPerPage =
+            ((pageHeight - yStart - headerHeight - margin) / rowHeight).toInt().coerceAtLeast(1)
 
-            val brandColor = android.graphics.Color.parseColor("#0B6E4F")
-            val chunks =
-                if (txList.isEmpty()) listOf(emptyList()) else txList.chunked(rowsPerPage)
+        val brandColor = android.graphics.Color.parseColor("#0B6E4F")
+        val chunks =
+            if (txList.isEmpty()) listOf(emptyList()) else txList.chunked(rowsPerPage)
 
-            chunks.forEachIndexed { pageIndex, pageTxList ->
-                val pageInfo = android.graphics.pdf.PdfDocument.PageInfo
-                    .Builder(pageWidth, pageHeight, pageIndex + 1)
-                    .create()
-                val page = pdfDocument.startPage(pageInfo)
-                val canvas = page.canvas
-
+        chunks.forEachIndexed { pageIndex, pageTxList ->
+            val pageInfo = PdfDocument.PageInfo
+                .Builder(pageWidth, pageHeight, pageIndex + 1)
+                .create()
+            drawPage(pageInfo) { canvas ->
                 val paint = android.graphics.Paint().apply {
                     isAntiAlias = true
                 }
@@ -70,7 +94,29 @@ class AndroidPdfStatementRenderer : PdfStatementRenderer {
                     isAntiAlias = true
                 }
 
-                if (pageIndex == 0) {
+                if (statement != null) {
+                    val name = android.text.TextUtils.ellipsize(
+                        statement.account.name, android.text.TextPaint(titlePaint),
+                        pageWidth - 2 * margin, android.text.TextUtils.TruncateAt.END
+                    ).toString()
+                    canvas.drawText(name, margin, 48f, titlePaint)
+                    val generated = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+                    canvas.drawText(
+                        "Account statement  /  ${statement.period}  /  ${txList.size} transactions  /  Generated $generated",
+                        margin, 67f, subtitlePaint
+                    )
+                    listOf(
+                        "Income" to statement.income,
+                        "Expenses" to statement.expenses,
+                        "Current balance" to statement.account.currentBalance
+                    ).forEachIndexed { index, (label, amount) ->
+                        val x = margin + index * 172f
+                        canvas.drawText(label, x, 92f, subtitlePaint)
+                        canvas.drawText(formatMoneyAmount(currency, amount), x, 108f, boldTextPaint)
+                    }
+                    paint.color = brandColor
+                    canvas.drawRect(margin, 122f, pageWidth - margin, 125f, paint)
+                } else if (pageIndex == 0) {
                     canvas.drawText("PAISA", margin, 54f, titlePaint)
                     val generatedAt = SimpleDateFormat(
                         "yyyy-MM-dd HH:mm:ss",
@@ -101,7 +147,7 @@ class AndroidPdfStatementRenderer : PdfStatementRenderer {
                     canvas.drawRect(margin, 52f, pageWidth - margin, 54f, paint)
                 }
 
-                val headerY = if (pageIndex == 0) yStart else 70f
+                val headerY = if (statement != null || pageIndex == 0) yStart else 70f
                 paint.color = android.graphics.Color.parseColor("#EEEEEE")
                 canvas.drawRect(
                     margin,
@@ -121,7 +167,7 @@ class AndroidPdfStatementRenderer : PdfStatementRenderer {
                 val headerTextY = headerY + 22f
                 canvas.drawText("Date", colDateX, headerTextY, boldTextPaint)
                 canvas.drawText("Time", colTimeX, headerTextY, boldTextPaint)
-                canvas.drawText("Account", colAccountX, headerTextY, boldTextPaint)
+                canvas.drawText(if (statement == null) "Account" else "Description", colAccountX, headerTextY, boldTextPaint)
                 canvas.drawText("Category", colCategoryX, headerTextY, boldTextPaint)
                 canvas.drawText("Type", colTypeX, headerTextY, boldTextPaint)
                 canvas.drawText(
@@ -152,7 +198,11 @@ class AndroidPdfStatementRenderer : PdfStatementRenderer {
                     canvas.drawText(datePart, colDateX, rowTextY, textPaint)
                     canvas.drawText(timePart, colTimeX, rowTextY, textPaint)
                     canvas.drawText(
-                        truncateForPdf(tx.accountName, 12),
+                        if (statement == null) truncateForPdf(tx.accountName, 12)
+                        else android.text.TextUtils.ellipsize(
+                            tx.merchantName?.takeIf { it.isNotBlank() } ?: tx.note.replace('\n', ' '),
+                            android.text.TextPaint(textPaint), 95f, android.text.TextUtils.TruncateAt.END
+                        ).toString(),
                         colAccountX,
                         rowTextY,
                         textPaint
@@ -203,14 +253,9 @@ class AndroidPdfStatementRenderer : PdfStatementRenderer {
                     footerY,
                     subtitlePaint
                 )
-                pdfDocument.finishPage(page)
             }
-
-            val out = ByteArrayOutputStream()
-            pdfDocument.writeTo(out)
-            pdfDocument.close()
-            out.toByteArray()
         }
+    }
 
     private fun truncateForPdf(value: String, maxLen: Int): String =
         if (value.length > maxLen) value.take(maxLen - 2) + ".." else value

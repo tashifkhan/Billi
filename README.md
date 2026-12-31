@@ -41,7 +41,7 @@ from now on billi writes `.billi` files, and on nextcloud it uses a `Billi` fold
 - **local ai, when your phone has it.** flip on **Use local AI** under More → AI and Gemini Nano runs the text and photo jobs on the device. no key, no per-call bill, no prompt leaving the phone. Pixel 9 and newer support it, as do several recent Samsung, OnePlus, Xiaomi, OPPO and vivo flagships. PDFs and voice notes still need a cloud model ([details](docs/local-ai.md))
 - **assistant actions and shortcuts.** on android 16 and later, Billi exposes actions to record a transaction and read spending, budgets and recent payments. Gemini requires the exact app package and build to be registered through [Google Connected Apps](https://developer.android.com/ai/appfunctions/create-manage-connected-apps). manage assistant access under More → Privacy & security. long-press the icon for add, add with ai, budgets and spending
 - **app lock** with biometrics or your screen lock
-- **export** to csv or pdf
+- **export** all transactions from More, or open Accounts → Statement to save one account for a date range. CSV includes transaction details. Android PDFs also show income, expenses and the current account balance.
 - **home screen widgets** for your balance and quick actions
 - **material 3 themes** with a few palettes to pick from
 

@@ -126,7 +126,7 @@ fun ExportSheet(
 }
 
 @Composable
-private fun ExportFormatRow(
+internal fun ExportFormatRow(
     title: String,
     subtitle: String,
     icon: ImageVector,

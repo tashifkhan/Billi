@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import sh.taf.billi.data.Account
+import sh.taf.billi.ui.export.rememberCreateDocument
 import sh.taf.billi.ui.app.CenteredContent
 import sh.taf.billi.ui.components.EmptyState
 import sh.taf.billi.ui.components.BilliTopBar
@@ -36,6 +37,14 @@ fun AccountsScreen(viewModel: AccountsViewModel = koinViewModel()) {
     var accountToUpdateBalance by remember { mutableStateOf<Account?>(null) }
     var accountToDelete by remember { mutableStateOf<Account?>(null) }
     var accountForActions by remember { mutableStateOf<Account?>(null) }
+    var statementId by remember { mutableStateOf<Int?>(null) }
+    val hidden by viewModel.balancesHidden.collectAsState()
+    val saveCsv = rememberCreateDocument("text/csv") { sink, error ->
+        viewModel.saveStatement(sink, error, pdf = false)
+    }
+    val savePdf = rememberCreateDocument("application/pdf") { sink, error ->
+        viewModel.saveStatement(sink, error, pdf = true)
+    }
     var listView by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Int>()) }
     var showMergeDialog by remember { mutableStateOf(false) }
@@ -99,9 +108,23 @@ fun AccountsScreen(viewModel: AccountsViewModel = koinViewModel()) {
                 transactionsByAccount = transactionsByAccount,
                 currency = currency,
                 onOpenActions = { accountForActions = it },
+                onStatement = { statementId = it.id },
                 onOpenTransaction = { viewModel.openTransaction(it) }
             )
         }
+    }
+
+    accounts.find { it.id == statementId }?.let { account ->
+        AccountStatementSheet(
+            account, transactionsByAccount[account.id].orEmpty(), currency,
+            hidden, viewModel.supportsPdf,
+            onDismiss = { statementId = null },
+            onExport = { statement, pdf ->
+                viewModel.prepareStatement(statement)
+                statementId = null
+                if (pdf) savePdf("${statement.fileName}.pdf") else saveCsv("${statement.fileName}.csv")
+            }
+        )
     }
 
     accountToRename?.let { account ->
@@ -119,6 +142,10 @@ fun AccountsScreen(viewModel: AccountsViewModel = koinViewModel()) {
         AccountActionsSheet(
             account = account,
             onDismiss = { accountForActions = null },
+            onStatement = {
+                accountForActions = null
+                statementId = account.id
+            },
             onRename = {
                 accountForActions = null
                 accountToRename = account

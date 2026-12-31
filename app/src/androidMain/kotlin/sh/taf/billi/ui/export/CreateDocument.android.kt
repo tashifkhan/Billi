@@ -29,7 +29,7 @@ actual fun rememberCreateDocument(
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(mimeType)
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null) return@rememberLauncherForActivityResult onSink(null, null)
         try {
             val out = context.contentResolver.openOutputStream(uri)
             if (out != null) onSink(StreamSink(out), null) else onSink(null, "Failed to open destination")

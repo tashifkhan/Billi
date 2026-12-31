@@ -7,10 +7,10 @@ import kotlinx.coroutines.flow.first
 
 /** Draws the PDF statement. Platforms without a PDF renderer bind none. */
 interface PdfStatementRenderer {
-    suspend fun render(currency: String, txList: List<TransactionWithDetails>): ByteArray
+    suspend fun render(currency: String, txList: List<TransactionWithDetails>, statement: AccountStatement? = null): ByteArray
 }
 
-/** Writes every non-deleted transaction to a CSV file or a PDF statement. */
+/** Writes all transactions or a single account snapshot to a CSV file or a PDF statement. */
 class TransactionExporter(
     private val transactionsRepository: TransactionRepository,
     private val settingsRepository: SettingsRepository,
@@ -19,8 +19,8 @@ class TransactionExporter(
     val supportsPdf: Boolean get() = pdfRenderer != null
 
     /** Writes CSV to [sink]. Returns false on any error. */
-    suspend fun writeCsv(sink: ExportSink): Boolean = try {
-        val txList = transactionsRepository.allTransactions.first()
+    suspend fun writeCsv(sink: ExportSink, statement: AccountStatement? = null): Boolean = try {
+        val txList = statement?.rows ?: transactionsRepository.allTransactions.first()
         val csv = buildString {
             append(
                 "Transaction ID,Date,Type,Amount,Currency,Note,Category,Account," +
@@ -56,11 +56,11 @@ class TransactionExporter(
     }
 
     /** Writes a multi-page PDF statement to [sink]. Returns false on any error. */
-    suspend fun writePdf(sink: ExportSink): Boolean = try {
+    suspend fun writePdf(sink: ExportSink, statement: AccountStatement? = null): Boolean = try {
         val renderer = pdfRenderer ?: error("PDF export isn't available here")
-        val currency = settingsRepository.settings.first()?.currency ?: "₹"
-        val txList = transactionsRepository.allTransactions.first().sortedBy { it.transactionDate }
-        sink.write(renderer.render(currency, txList))
+        val currency = statement?.currency ?: settingsRepository.settings.first()?.currency ?: "₹"
+        val txList = statement?.rows ?: transactionsRepository.allTransactions.first().sortedBy { it.transactionDate }
+        sink.write(renderer.render(currency, txList, statement))
         true
     } catch (e: Exception) {
         e.printStackTrace()

@@ -541,7 +541,7 @@ private fun AmountFields(min: Double?, max: Double?, currency: String, onChange:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateRangeDialog(
+internal fun DateRangeDialog(
     from: String?,
     to: String?,
     onDismiss: () -> Unit,

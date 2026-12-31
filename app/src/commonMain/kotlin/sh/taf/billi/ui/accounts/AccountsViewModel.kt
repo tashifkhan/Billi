@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.accounts
 
+import sh.taf.billi.export.AccountStatement
+import sh.taf.billi.export.ExportSink
+import sh.taf.billi.export.TransactionExporter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import sh.taf.billi.core.AppNavigator
@@ -25,8 +28,34 @@ class AccountsViewModel(
     settingsRepository: SettingsRepository,
     private val navigator: AppNavigator,
     private val snackbarManager: SnackbarManager,
+    private val exporter: TransactionExporter,
     privacySession: PrivacySession
 ) : ViewModel() {
+
+    val supportsPdf get() = exporter.supportsPdf
+    private var pendingStatement: AccountStatement? = null
+
+    fun prepareStatement(statement: AccountStatement) {
+        pendingStatement = statement
+    }
+
+    fun saveStatement(sink: ExportSink?, error: String?, pdf: Boolean) {
+        val statement = pendingStatement
+        pendingStatement = null
+        if (sink == null) {
+            if (error != null) snackbarManager.show(error)
+            return
+        }
+        if (statement == null) {
+            sink.close()
+            snackbarManager.show("Please select the account again")
+            return
+        }
+        viewModelScope.launch {
+            val saved = if (pdf) exporter.writePdf(sink, statement) else exporter.writeCsv(sink, statement)
+            snackbarManager.show(if (saved) "Statement saved for ${statement.account.name}" else "Couldn't save statement")
+        }
+    }
 
     val accounts: StateFlow<List<Account>> = accountRepository.allAccounts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

@@ -2,6 +2,14 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.3.0
+
+### Account statements
+
+- Export one account as a PDF or CSV statement. Open Accounts, pick an account, and tap Account statement in its menu or Statement above the transaction list. Choose all dates or a date range, review income, expenses and the current balance, then save.
+- PDF statements on Android include the account summary and its transactions for the chosen period. CSV works on Android and web and keeps the same columns as the full export.
+- Export under More still saves every account.
+
 ## 2.2.0
 
 ### Smart rules
