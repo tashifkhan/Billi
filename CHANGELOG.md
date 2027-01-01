@@ -10,6 +10,22 @@ Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each v
 - PDF statements on Android include the account summary and its transactions for the chosen period. CSV works on Android and web and keeps the same columns as the full export.
 - Export under More still saves every account.
 
+### Parser fixes
+
+- Adds Refah Bank.
+- Axis: reads "Debit INR ..." and "Credit INR ..." alerts, gets the merchant and reference from INB, UPI and NEFT messages, and saves card surplus payouts to your savings account as transfers instead of income.
+- SAB: reads English card purchase alerts with the merchant and card ending. Refunds and declined purchases are skipped, and "OTP" now only matches as a whole word.
+- Shared credit-card emails: card spends are marked as credit-card transactions. Cashback credits and card bill payments stay out.
+- ICICI: reads newer UPI alert wording, names the other person or shop, skips AutoPay mandate setup messages, and saves iWish deposits as investments.
+- OneCard: reads purchase alerts that don't say "spent" or "debited", and skips declined or failed attempts.
+- LazyPay: statement repayments are no longer saved as transactions.
+- JK Bank: balances with one decimal are read in full, NEFT, RTGS and IMPS messages name the other party, and clearing-corporation credits count as income.
+- HDFC: interest deposits are named Interest, and fund-transfer deposits name the payer.
+- SBI: DBT credits are named Government payment, and the account ending is read from "Acc No.".
+- CBE: older alerts with a receipt link use the transaction amount instead of the balance. Jana Small Finance Bank UPI debits now name the payee and reference.
+- Emirates Islamic: the amount comes from the "Amount:" line, so a merchant name that looks like an amount is no longer mistaken for one.
+- South Indian Bank now imports `kotlin.time.Instant` instead of `kotlinx.datetime.Instant`. Messages are read the same way.
+
 ## 2.2.0
 
 ### Smart rules
