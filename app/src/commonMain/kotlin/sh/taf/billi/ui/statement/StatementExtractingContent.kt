@@ -1,8 +1,11 @@
 package sh.taf.billi.ui.statement
 
-import sh.taf.billi.ui.components.BilliMascot
-import androidx.compose.ui.unit.dp
-import sh.taf.billi.ui.components.BilliMood
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import sh.taf.billi.ui.reading.BilliReading
+import sh.taf.billi.ui.reading.PhotoPreview
+import sh.taf.billi.ui.reading.ReadingSubject
+import sh.taf.billi.ui.reading.readingShimmer
 import sh.taf.billi.ui.platform.isWebPlatform
 
 import androidx.compose.foundation.layout.Arrangement
@@ -31,21 +34,29 @@ internal fun StatementExtractingContent(
     total: Int,
     currentFile: Int,
     totalFiles: Int,
+    fileName: String?,
+    preview: PhotoPreview?,
     onContinueInBackground: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(MaterialTheme.spacing.large),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        BilliMascot(mood = BilliMood.Thinking, size = 120.dp, animate = true)
+        BilliReading(
+            subject = preview?.let { ReadingSubject.Photo(it) } ?: ReadingSubject.Page(fileName ?: "Statement"),
+            reading = true,
+            behind = (totalFiles - currentFile.coerceAtLeast(1)).coerceAtLeast(0)
+        )
         Spacer(Modifier.height(MaterialTheme.spacing.medium))
         Text(
             "Extracting transactions…",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.readingShimmer()
         )
         Spacer(Modifier.height(MaterialTheme.spacing.small))
         if (total > 0) {

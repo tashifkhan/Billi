@@ -42,6 +42,8 @@ import sh.taf.billi.statement.StatementSource
 import sh.taf.billi.ui.statement.rememberCameraCapture
 import sh.taf.billi.ui.statement.rememberPhotoPicker
 import sh.taf.billi.ui.haptics.rememberHaptics
+import sh.taf.billi.ui.reading.PhotoPreview
+import sh.taf.billi.ui.reading.loadPhotoPreview
 import sh.taf.billi.ui.theme.spacing
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
@@ -71,6 +73,7 @@ fun SplitEditor(
     val latestOnPlan by rememberUpdatedState(onPlanChange)
     val latestOnTotal by rememberUpdatedState(onScannedTotal)
     var scanning by remember { mutableStateOf(false) }
+    var scanPhoto by remember { mutableStateOf<PhotoPreview?>(null) }
     var scanMessage by remember { mutableStateOf<String?>(null) }
     fun readBill(file: StatementSource) {
         if (!scanner.canRun()) {
@@ -80,6 +83,8 @@ fun SplitEditor(
         scope.launch {
             scanning = true
             scanMessage = null
+            scanPhoto = null
+            val showing = launch { scanPhoto = loadPhotoPreview(file) }
             try {
                 val bill = scanner.scan(file)
                 val items = bill.items.map { BillItem(it.name, plain(it.amount)) }
@@ -91,7 +96,9 @@ fun SplitEditor(
             } catch (e: Exception) {
                 scanMessage = e.message?.takeIf { it.isNotBlank() } ?: "Couldn't read that bill"
             } finally {
+                showing.cancel()
                 scanning = false
+                scanPhoto = null
             }
         }
     }
@@ -158,6 +165,7 @@ fun SplitEditor(
                 outcome = outcome,
                 currency = currency,
                 scanning = scanning,
+                scanPhoto = scanPhoto,
                 scanMessage = scanMessage,
                 onPlanChange = onPlanChange,
                 onTakePhoto = { beginScan(camera = true) },

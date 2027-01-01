@@ -49,7 +49,9 @@ fun CategoryPicker(
      */
     type: String? = null,
     /** Shown while nothing is picked. */
-    placeholder: String = "Select category"
+    placeholder: String = "Select category",
+    /** Draws the closed field, for a page with its own look. Null draws the usual card. */
+    field: (@Composable (selected: Category?, open: () -> Unit) -> Unit)? = null
 ) {
     val selected = categories.firstOrNull { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
@@ -70,7 +72,7 @@ fun CategoryPicker(
         )
     }
 
-    if (categories.isEmpty()) {
+    if (categories.isEmpty() && field == null) {
         Text(
             text = emptyText,
             style = MaterialTheme.typography.bodySmall,
@@ -84,7 +86,10 @@ fun CategoryPicker(
         return
     }
 
-    PickerCollapsedRow(
+    if (field != null) field(selected) {
+        haptics.click()
+        showSheet = true
+    } else PickerCollapsedRow(
         modifier = modifier,
         label = label,
         title = selected?.name ?: placeholder,

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.sms.SmsScanProgress
+import sh.taf.billi.ui.reading.readingShimmer
 import sh.taf.billi.ui.theme.spacing
 
 /**
@@ -78,7 +79,8 @@ fun SmsStatusCard(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = onCard
+                        color = onCard,
+                        modifier = if (scan.isRunning) Modifier.readingShimmer() else Modifier
                     )
                     Text(
                         text = when {

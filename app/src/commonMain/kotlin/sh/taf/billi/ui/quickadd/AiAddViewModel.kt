@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.quickadd
 
+import sh.taf.billi.ui.format.dayLabel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import sh.taf.billi.ai.LlmAudio
@@ -20,6 +21,8 @@ import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.data.repository.TransactionRepository
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.nowMillis
+import sh.taf.billi.ui.reading.PhotoPreview
+import sh.taf.billi.ui.reading.loadPhotoPreview
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,7 +36,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** A file attached to the AI note, with the name to show on its chip. */
-data class AttachedFile(val id: Int, val source: StatementSource, val name: String)
+data class AttachedFile(
+    val id: Int,
+    val source: StatementSource,
+    val name: String,
+    /** The photo itself, for its tile and for Billi to lean over. Null until loaded, and for other files. */
+    val preview: PhotoPreview? = null,
+)
 
 /** One drafted transaction on the review page, as the user is editing it. */
 data class AiDraftRow(
@@ -51,7 +60,7 @@ data class AiDraftRow(
     val accountId: Int?,
     /** "Your note" or the file it came from. */
     val origin: String,
-    /** Set when something already in the ledger looks like the same payment. */
+    /** The payment already in the ledger that looks the same, like "Chaayos · Today". */
     val duplicateNote: String? = null,
 ) {
     val amount: Double? get() = amountText.toDoubleOrNull()?.takeIf { it > 0.0 && it.isFinite() }
@@ -120,6 +129,7 @@ class AiAddViewModel(
                 AttachedFile(nextKey++, source, name)
             }
             _state.update { it.copy(files = it.files + added, error = null) }
+            loadPreviews(added)
         }
     }
 
@@ -146,6 +156,15 @@ class AiAddViewModel(
             }
             val now = _state.value
             if (now.busy == null && !now.reviewing && quickAdd.canRun()) draft()
+            loadPreviews(added)
+        }
+    }
+
+    /** One at a time, since each photo is whole in memory while it's decoded. */
+    private suspend fun loadPreviews(added: List<AttachedFile>) {
+        for (file in added.filter { it.isImage }) {
+            val preview = loadPhotoPreview(file.source) ?: continue
+            _state.update { s -> s.copy(files = s.files.map { if (it.id == file.id) it.copy(preview = preview) else it }) }
         }
     }
 
@@ -343,7 +362,7 @@ class AiAddViewModel(
             )
             val duplicateNote = existing?.let {
                 val title = it.merchantName ?: it.note.ifBlank { "a transaction" }
-                "Looks like $title on ${it.transactionDate.take(10)}"
+                "$title · ${dayLabel(it.transactionDate.take(10))}"
             }
             AiDraftRow(
                 key = nextKey++,
