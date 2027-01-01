@@ -137,16 +137,24 @@ internal fun BalanceCard(
                     }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
-                MoneyText(
-                    currency = currency,
-                    amount = totalBalance,
-                    hidden = balancesHidden,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    maskCount = 7,
-                    animated = true
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    MoneyText(
+                        currency = currency,
+                        amount = totalBalance,
+                        hidden = balancesHidden,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maskCount = 7,
+                        animated = true
+                    )
+                    PrivacyPeek(
+                        hidden = balancesHidden,
+                        // Down to the card's edge, or to the top of the breakdown when that's open.
+                        below = if (expanded) MaterialTheme.spacing.medium else MaterialTheme.spacing.large,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    )
+                }
 
                 AnimatedVisibility(visible = expanded, enter = springExpand(), exit = springCollapse()) {
                     val (creditCards, bankAccounts) = accounts.partition {

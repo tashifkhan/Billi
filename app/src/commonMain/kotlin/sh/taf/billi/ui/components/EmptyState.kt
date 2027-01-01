@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.components
 
+import sh.taf.billi.ui.reading.RevealTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,12 +33,13 @@ fun EmptyState(
     ) {
         BilliMascot(mood = mood, size = 104.dp, animate = true)
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
-        Text(
+        RevealTitle(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            delayMillis = 200
         )
-        Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,

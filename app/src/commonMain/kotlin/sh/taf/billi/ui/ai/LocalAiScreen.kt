@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.ai
 
+import sh.taf.billi.ui.reading.readingShimmer
 import sh.taf.billi.ui.components.BilliMascot
 import sh.taf.billi.ui.components.BilliMood
 import androidx.compose.foundation.layout.Arrangement
@@ -79,8 +80,14 @@ fun LocalAiScreen(
                 .padding(bottom = MaterialTheme.spacing.extraLarge)
         ) {
             BilliMascot(
-                mood = BilliMood.Thinking,
+                mood = when (status.state) {
+                    LocalAiState.AVAILABLE -> BilliMood.Happy
+                    LocalAiState.DOWNLOADING -> BilliMood.Saving
+                    LocalAiState.ERROR -> BilliMood.Oops
+                    else -> BilliMood.Thinking
+                },
                 size = 96.dp,
+                animate = true,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             LocalStatusCard(status)
@@ -187,7 +194,7 @@ private fun LocalStatusCard(status: LocalAiStatus) {
                     downloadLabel(status),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 4.dp).readingShimmer()
                 )
             }
             if (status.features.isNotEmpty()) {

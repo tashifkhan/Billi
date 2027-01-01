@@ -51,6 +51,7 @@ fun BarChart(
     val selectedColor = MaterialTheme.colorScheme.tertiary
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val baselineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    val drawIn = rememberDrawIn(entries.map { it.value })
 
     Column(modifier = modifier.fillMaxWidth()) {
         var chartSize by remember { mutableStateOf(IntSize.Zero) }
@@ -138,7 +139,7 @@ fun BarChart(
                 } else {
                     ((entry.value / maxValue) * chartHeight).toFloat()
                         .coerceAtLeast(6.dp.toPx())
-                }
+                } * staggered(drawIn.value, index, entries.size)
                 val color = when {
                     entry.color != Color.Unspecified && !isSelected -> entry.color
                     isSelected -> selectedColor

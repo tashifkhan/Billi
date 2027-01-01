@@ -1,5 +1,9 @@
 package sh.taf.billi.ui.debts
 
+import sh.taf.billi.ui.theme.IncomeGreen
+import sh.taf.billi.ui.reading.InkStamp
+import sh.taf.billi.ui.components.MoneyText
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -80,6 +84,10 @@ internal fun DebtPersonScreen(
     var confirmSettle by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<DebtEntry?>(null) }
     val shareStatement = rememberStatementSharer()
+    // The stamp only comes down if the debt was settled while this page was open.
+    val settled = abs(entry.balance) < SETTLED
+    var owedBefore by remember(person.id) { mutableStateOf(false) }
+    LaunchedEffect(person.id, settled) { if (!settled) owedBefore = true }
 
     Box(Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -105,12 +113,32 @@ internal fun DebtPersonScreen(
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             item {
-                Text(
-                    text = formatMoney(currency, abs(entry.balance)),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = balanceColor(entry.balance)
-                )
+                // The list clips at its top edge, and a tilted stamp reaches above its row.
+                Row(
+                    Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // The box takes the spare width. Stretched itself, the rolling amount would slide in from the side.
+                    Box(Modifier.weight(1f)) {
+                        MoneyText(
+                            currency = currency,
+                            amount = abs(entry.balance),
+                            hidden = false,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = balanceColor(entry.balance),
+                            animated = true
+                        )
+                    }
+                    if (settled && entries.isNotEmpty()) {
+                        InkStamp(
+                            text = "Settled",
+                            color = IncomeGreen,
+                            thump = owedBefore,
+                            modifier = Modifier.padding(end = MaterialTheme.spacing.small)
+                        )
+                    }
+                }
                 Text(
                     text = when {
                         entry.balance >= SETTLED -> "${person.name} owes you"

@@ -53,6 +53,7 @@ fun GroupedBarChart(
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val baselineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
     val markerColor = MaterialTheme.colorScheme.onSurface
+    val drawIn = rememberDrawIn(seriesA to seriesB)
 
     Column(modifier = modifier.fillMaxWidth()) {
         var chartSize by remember { mutableStateOf(IntSize.Zero) }
@@ -126,6 +127,7 @@ fun GroupedBarChart(
             labels.indices.forEach { index ->
                 val dim = selected != null && selected != index
                 val isSelected = selected == index
+                val grown = staggered(drawIn.value, index, labels.size)
                 val centerX = index * slot + slot / 2f
                 val aHeight = ((seriesA.getOrElse(index) { 0.0 } / maxValue) * chartHeight)
                     .toFloat()
@@ -133,7 +135,7 @@ fun GroupedBarChart(
                     .toFloat()
 
                 if (aHeight > 0) {
-                    val h = aHeight.coerceAtLeast(6.dp.toPx())
+                    val h = aHeight.coerceAtLeast(6.dp.toPx()) * grown
                     drawRoundRect(
                         color = if (dim) colorA.copy(alpha = 0.28f) else colorA,
                         topLeft = Offset(centerX - barWidth - gap / 2f, chartBottom - h),
@@ -142,7 +144,7 @@ fun GroupedBarChart(
                     )
                 }
                 if (bHeight > 0) {
-                    val h = bHeight.coerceAtLeast(6.dp.toPx())
+                    val h = bHeight.coerceAtLeast(6.dp.toPx()) * grown
                     drawRoundRect(
                         color = if (dim) colorB.copy(alpha = 0.28f) else colorB,
                         topLeft = Offset(centerX + gap / 2f, chartBottom - h),

@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.transaction
 
+import sh.taf.billi.ui.reading.inkMark
+import sh.taf.billi.ui.reading.InkMark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,7 +115,8 @@ Card(
             text = (if (isIncome) "+" else "−") + formatMoney(currency, amount),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
-            color = accentColor
+            color = accentColor,
+            modifier = Modifier.inkMark(InkMark.Underline, accentColor.copy(alpha = 0.55f), delayMillis = 300)
         )
     }
 }

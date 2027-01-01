@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.app
 
+import sh.taf.billi.core.PrivacySession
+import sh.taf.billi.ui.moments.MomentHost
 import sh.taf.billi.ui.rules.RulePromptDialog
 import sh.taf.billi.ui.components.MerchantIcons
 import sh.taf.billi.ui.components.LocalMerchantIcons
@@ -90,7 +92,8 @@ fun BilliApp(viewModel: AppViewModel = koinViewModel()) {
                     LockGate(onUnlocked = viewModel::unlockApp)
                 }
                 else -> {
-                    AppShell(viewModel = viewModel)
+                    val balancesHidden by koinInject<PrivacySession>().balancesHidden.collectAsState()
+                    MomentHost(hideMoney = balancesHidden) { AppShell(viewModel = viewModel) }
                     RulePromptDialog()
                 }
             }

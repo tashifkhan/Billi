@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.budgets
 
+import sh.taf.billi.ui.reading.inkMark
+import sh.taf.billi.ui.reading.InkMark
 import sh.taf.billi.ui.transaction.setCleared
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.BilliCalendar
@@ -98,6 +100,12 @@ internal fun BudgetCard(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurface
+                    },
+                    // Circled in red, the way you'd mark it on paper, once the bar has filled.
+                    modifier = if (overBudget) {
+                        Modifier.inkMark(InkMark.Ring, MaterialTheme.colorScheme.error, delayMillis = 480)
+                    } else {
+                        Modifier
                     }
                 )
             }

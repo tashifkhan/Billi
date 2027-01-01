@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.budgets
 
+import sh.taf.billi.ui.format.formatMoney
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import sh.taf.billi.ui.components.AdaptiveSheet
 
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +46,7 @@ fun AddBudgetSheet(
         androidx.compose.runtime.mutableStateOf("")
     }
     val haptics = rememberHaptics()
+    val moments = LocalMoments.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     AdaptiveSheet(onDismissRequest = onDismiss) {
@@ -99,6 +103,13 @@ fun AddBudgetSheet(
                         name = null
                     )
                     onDismiss()
+                    val category = expenseCategories.firstOrNull { it.id == selectedCategoryId }?.name
+                    moments.show(
+                        Moment.Tucked(
+                            title = (category ?: "Overall") + " budget",
+                            amount = formatMoney(currency, amountText.toDoubleOrNull() ?: 0.0)
+                        )
+                    )
                 },
                 enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0.0,
                 modifier = Modifier

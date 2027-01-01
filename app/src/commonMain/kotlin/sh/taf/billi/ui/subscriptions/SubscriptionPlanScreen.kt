@@ -5,6 +5,8 @@
 
 package sh.taf.billi.ui.subscriptions
 
+import sh.taf.billi.ui.moments.LocalMoments
+import sh.taf.billi.ui.moments.Moment
 import sh.taf.billi.ui.theme.LocalBadgeShape
 import sh.taf.billi.ui.rules.RulesViewModel
 import sh.taf.billi.ui.rules.IconSheet
@@ -92,6 +94,7 @@ import sh.taf.billi.ui.theme.spacing
 @Composable
 internal fun SubscriptionPlanScreen(item: SubscriptionItem, currency: String, viewModel: SubscriptionsViewModel, onBack: () -> Unit) {
     val haptics = rememberHaptics()
+    val moments = LocalMoments.current
     var renaming by remember { mutableStateOf(false) }
     var periodPicking by remember { mutableStateOf(false) }
 
@@ -145,7 +148,11 @@ internal fun SubscriptionPlanScreen(item: SubscriptionItem, currency: String, vi
         }
         PlanActions(
             status = item.status,
-            onConfirm = { haptics.confirm(); viewModel.confirm(item.key, item.name) },
+            onConfirm = {
+                haptics.confirm()
+                viewModel.confirm(item.key, item.name)
+                moments.show(Moment.Tucked(item.name, formatMoney(currency, item.amount)))
+            },
             onEnd = { haptics.click(); viewModel.end(item.key, item.name) },
             onDismiss = { haptics.reject(); viewModel.dismiss(item.key, item.name) },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MaterialTheme.spacing.medium + LocalFloatingNavInset.current)

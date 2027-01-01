@@ -2,6 +2,8 @@
 
 package sh.taf.billi.ui.investments
 
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -489,12 +491,14 @@ fun AddInvestmentSheetHost(
     onDismiss: () -> Unit
 ) {
     val settings by viewModel.settings.collectAsState()
+    val moments = LocalMoments.current
     AddInvestmentSheet(
         currency = settings?.currency ?: "₹",
         onDismiss = onDismiss,
         onSave = {
             viewModel.add(it)
             onDismiss()
+            moments.show(Moment.Tucked(it.name.trim(), amount = null))
         }
     )
 }

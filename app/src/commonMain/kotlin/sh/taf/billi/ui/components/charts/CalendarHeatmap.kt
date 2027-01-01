@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.components.charts
 
+import androidx.compose.ui.graphics.graphicsLayer
 import sh.taf.billi.platform.formatFixed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +50,7 @@ fun CalendarHeatmap(
     var selected by remember(values) { mutableStateOf<Int?>(null) }
     val haptics = rememberHaptics()
     val outline = MaterialTheme.colorScheme.outline
+    val drawIn = rememberDrawIn(values)
 
     var gridWidth by remember { mutableStateOf(0) }
     var headerHeight by remember { mutableStateOf(0) }
@@ -114,6 +116,13 @@ fun CalendarHeatmap(
                                         track
                                     }
                                     Modifier
+                                        // The days pop in along the diagonal, first to last.
+                                        .graphicsLayer {
+                                            val p = staggered(drawIn.value, week + weekday, weeks + 6)
+                                            alpha = p
+                                            scaleX = 0.6f + 0.4f * p
+                                            scaleY = scaleX
+                                        }
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(cellColor)
                                         .then(
