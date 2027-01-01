@@ -4,9 +4,9 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import sh.taf.billi.alerts.PaymentAlerts
 import sh.taf.billi.ingest.IngestResult
 import sh.taf.billi.ingest.PendingAiProcessor
-import sh.taf.billi.ingest.TransactionAlerts
 import sh.taf.billi.ingest.TransactionIngestor
 import sh.taf.billi.widget.BilliWidgets
 import com.pennywiseai.parser.notification.NotificationApps
@@ -29,6 +29,7 @@ class PaymentNotificationListener : NotificationListenerService(), KoinComponent
 
     private val ingestor: TransactionIngestor by inject()
     private val pendingAi: PendingAiProcessor by inject()
+    private val alerts: PaymentAlerts by inject()
     private val settings: NotificationImportService by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -57,7 +58,7 @@ class PaymentNotificationListener : NotificationListenerService(), KoinComponent
 
     private fun read(sbn: StatusBarNotification) {
         val packageName = sbn.packageName ?: return
-        // Billi's own "New transaction" alerts must never feed back in.
+        // Billi's own payment alerts must never feed back in.
         if (packageName == this.packageName) return
         // Touch the settings first: building it restores user-added apps into
         // NotificationApps before the first notification of a fresh process.
@@ -87,13 +88,8 @@ class PaymentNotificationListener : NotificationListenerService(), KoinComponent
                 if (result.changedData) BilliWidgets.refresh(applicationContext)
                 val id = result.transactionId
                 when {
-                    result.saved && id != null && result.needsAccount ->
-                        TransactionAlerts.transactionSaved(
-                            applicationContext, id, "Which account was this?",
-                            "Saved from $appName. Tap to pick the account."
-                        )
-                    result.saved && id != null ->
-                        TransactionAlerts.transactionSaved(applicationContext, id, "New transaction", "Saved from $appName")
+                    result.saved && id != null -> alerts.saved(id)
+                    result.outcome == IngestResult.Outcome.MERGED && id != null -> alerts.refresh(id)
                     result.outcome == IngestResult.Outcome.QUEUED_FOR_AI -> pendingAi.promptForQueued(appName)
                     else -> Log.d(TAG, "Notification from $packageName not saved: ${result.outcome} ${result.detail.orEmpty()}")
                 }

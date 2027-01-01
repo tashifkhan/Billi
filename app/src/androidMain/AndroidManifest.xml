@@ -135,6 +135,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Change and Undo on a payment alert. -->
+        <receiver
+            android:name=".alerts.PaymentReplyReceiver"
+            android:exported="false" />
+
         <!-- Reads payment notifications from bank and UPI apps (Google Pay, PhonePe...), only once
              the user turns it on in settings and grants notification access. Other apps'
              notifications are dropped unread; see NotificationApps in :notification-core. -->

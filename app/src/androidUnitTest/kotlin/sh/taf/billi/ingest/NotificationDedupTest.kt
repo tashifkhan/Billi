@@ -62,12 +62,12 @@ class NotificationDedupTest {
             )
         )
         assertTrue(ingestor.processNotification(gpay, notification, at).needsAccount)
-        assertTrue(fixture.accounts.allAccounts.first().any { it.name == "Google Pay" })
+        assertTrue(fixture.accounts.holdingAccounts.first().any { it.name == "Google Pay" })
 
         ingestor.processSms("CP-HDFCBK-S", hdfcSms, at + 60_000)
 
         val names = fixture.accounts.allAccounts.first().map { it.name }
-        assertFalse(names.toString(), "Google Pay" in names)
+        assertTrue(fixture.accounts.holdingAccounts.first().isEmpty())
         assertTrue(names.toString(), names.any { it.startsWith("HDFC Bank") })
     }
 

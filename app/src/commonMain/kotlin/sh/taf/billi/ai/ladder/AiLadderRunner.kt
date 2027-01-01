@@ -34,6 +34,17 @@ class AiLadderRunner(
             .filterNot { cloudOnly && it.providerId == BuiltInProviders.LOCAL }
             .any { resolve(it) is ResolvedRung.Ready }
 
+    /** True when the service's ladder has an on-device rung, whether or not it can run right now. */
+    suspend fun hasLocalRung(service: AiService): Boolean {
+        repository.awaitReady()
+        return repository.ladders.value.forService(service).any { it.providerId == BuiltInProviders.LOCAL }
+    }
+
+    /** Checks the on-device model again, for a process that started without opening an AI screen. */
+    suspend fun refreshLocal() {
+        repository.refreshLocalAi()
+    }
+
     fun resolve(rung: Rung): ResolvedRung {
         val provider = repository.provider(rung.providerId)
             ?: return ResolvedRung.Skip(rung.modelId, "its provider was removed")

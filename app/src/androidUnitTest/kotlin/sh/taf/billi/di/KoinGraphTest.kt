@@ -81,6 +81,7 @@ class KoinGraphTest {
         koin.get<TransactionRepository>()
         koin.get<TransactionIngestor>()
         koin.get<PendingAiProcessor>()
+        koin.get<sh.taf.billi.alerts.PaymentReplies>()
         koin.get<NotificationImportService>()
         koin.get<AiKeyStore>()
         koin.get<LegacyMigrator>()

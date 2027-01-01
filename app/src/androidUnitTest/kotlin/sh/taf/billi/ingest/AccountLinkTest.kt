@@ -48,12 +48,31 @@ class AccountLinkTest {
         fixture.accounts.getAccountById(fixture.db.transactionDao().getRawTransactionById(result.transactionId!!.toInt())!!.accountId)!!
 
     @Test
-    fun withOneBankAccountAUpiPaymentGoesThere() = runBlocking {
+    fun evenWithOneBankAccountAUpiPaymentAsks() = runBlocking {
         val result = pay("₹250 paid to Swiggy")
         assertEquals(IngestResult.Outcome.SAVED, result.outcome)
-        assertFalse(result.needsAccount)
-        // The seeded "Bank Account" is the only one.
-        assertEquals("Bank Account", accountOf(result).name)
+        assertTrue(result.needsAccount)
+        assertEquals(1, fixture.approval.awaiting.first().size)
+    }
+
+    @Test
+    fun aPaymentAppIsNeverListedAsAnAccount() = runBlocking {
+        val before = fixture.accounts.allAccounts.first()
+        val id = pay("₹250 paid to Swiggy").transactionId!!.toInt()
+        assertEquals(before, fixture.accounts.allAccounts.first())
+        assertEquals(before, fixture.accounts.getAllAccountsList())
+        assertEquals("Account not set", fixture.transactions.getTransactionById(id)!!.accountName)
+        assertEquals("Google Pay", fixture.approval.awaiting.first().single().appName)
+    }
+
+    @Test
+    fun theLastPickIsOnlySuggested() = runBlocking {
+        val sbi = account("SBI Savings", "SBI", "9999")
+        val first = pay("₹250 paid to Swiggy")
+        assertNull(fixture.approval.lastAccountFor(fixture.approval.awaiting.first().single().transaction.smsSender))
+        fixture.approval.assign(first.transactionId!!.toInt(), sbi, remember = false)
+        assertTrue(pay("₹120 paid to Chaayos").needsAccount)
+        assertEquals(sbi, fixture.approval.lastAccountFor(fixture.approval.awaiting.first().single().transaction.smsSender))
     }
 
     @Test
@@ -80,7 +99,7 @@ class AccountLinkTest {
 
         assertEquals(2, moved)
         assertTrue(fixture.approval.awaiting.first().isEmpty())
-        assertTrue("holding account is gone", fixture.accounts.allAccounts.first().none { it.type == UNASSIGNED_ACCOUNT_TYPE })
+        assertTrue("holding account is gone", fixture.accounts.holdingAccounts.first().isEmpty())
         assertEquals(sbi, fixture.links.linkedAccount(gpay, null))
         // The next payment goes straight to SBI.
         val next = pay("₹90 paid to Uber")

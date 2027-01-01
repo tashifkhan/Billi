@@ -1,6 +1,10 @@
 package sh.taf.billi.ingest
 
+import android.content.Context
 import sh.taf.billi.ai.local.LocalAiEngine
+import sh.taf.billi.alerts.PaymentAlerts
+import sh.taf.billi.data.repository.BudgetRepository
+import sh.taf.billi.data.repository.SettingsRepository
 import sh.taf.billi.ai.local.LocalAiState
 import sh.taf.billi.ai.local.LocalAiStatus
 import sh.taf.billi.ai.provider.LlmRequest
@@ -113,4 +117,7 @@ internal class IngestFixture(
     val approval = AccountApproval(transactions, accounts, links)
     val reader = engine?.let { AiMessageReader(it, aiConfig(localParser, mode), cloud) }
     val ingestor = TransactionIngestor(writer, inbox, reader)
+
+    fun alerts(context: Context) =
+        PaymentAlerts(context, transactions, accounts, categories, BudgetRepository(db), SettingsRepository(db))
 }

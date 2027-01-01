@@ -13,8 +13,10 @@ import sh.taf.billi.MainActivity
 import sh.taf.billi.R
 
 /**
- * The alerts Billi posts about imported transactions: one per saved charge,
- * and one standing prompt while messages wait for the on-device model.
+ * The channel for alerts about imported transactions, and the ones that aren't
+ * about a single payment: the standing prompt while messages wait for the
+ * on-device model, and its summary. [sh.taf.billi.alerts.PaymentAlerts] posts
+ * the one for each saved charge.
  */
 object TransactionAlerts {
     const val CHANNEL_ID = "transaction_notifications"
@@ -26,14 +28,12 @@ object TransactionAlerts {
     /** Set on the "waiting for AI" prompt, so the app reads the queue as it opens. */
     const val EXTRA_READ_PENDING_AI = "read_pending_ai"
 
+    /** An Int payment id: run the reply that waited for Billi to be on screen. */
+    const val EXTRA_FINISH_EDIT = "finish_edit"
+
     /** Fixed ids so a newer prompt or summary replaces the older one. */
     private const val PENDING_AI_ID = 0x5041_0001
     private const val AI_SUMMARY_ID = 0x5041_0002
-
-    fun transactionSaved(context: Context, transactionId: Long, title: String, body: String) {
-        val intent = openApp(context).putExtra(EXTRA_TRANSACTION_ID, transactionId)
-        post(context, transactionId.toInt(), title, body, intent)
-    }
 
     /** Several queued messages were saved at once: one alert that opens the app. */
     fun aiSummary(context: Context, saved: Int) {
@@ -64,7 +64,7 @@ object TransactionAlerts {
         NotificationManagerCompat.from(context).cancel(PENDING_AI_ID)
     }
 
-    private fun openApp(context: Context) = Intent(context, MainActivity::class.java)
+    internal fun openApp(context: Context) = Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     private fun post(
@@ -75,9 +75,6 @@ object TransactionAlerts {
         intent: Intent,
         action: String? = null
     ) {
-        val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return
-        ensureChannel(context)
         val pending = PendingIntent.getActivity(
             context,
             id,
@@ -93,8 +90,15 @@ object TransactionAlerts {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         if (action != null) builder.addAction(0, action, pending)
+        notify(context, null, id, builder)
+    }
+
+    internal fun notify(context: Context, tag: String?, id: Int, builder: NotificationCompat.Builder) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        ensureChannel(context)
         try {
-            manager.notify(id, builder.build())
+            manager.notify(tag, id, builder.build())
         } catch (e: SecurityException) {
             // POST_NOTIFICATIONS was revoked between the check and the post.
             Log.w("TransactionAlerts", "Can't post notification", e)

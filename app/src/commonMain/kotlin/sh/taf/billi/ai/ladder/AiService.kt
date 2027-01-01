@@ -37,6 +37,12 @@ enum class AiService(
         label = "SMS and alerts",
         description = "Bank SMS and payment alerts the rules can't read",
         needsImage = false,
+    ),
+    PAYMENT_EDIT(
+        id = "payment_edit",
+        label = "Change from an alert",
+        description = "What you type on a payment alert, when Billi can't work it out by itself",
+        needsImage = false,
     );
 
     companion object {

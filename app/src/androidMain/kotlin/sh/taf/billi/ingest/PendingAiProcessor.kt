@@ -2,11 +2,11 @@ package sh.taf.billi.ingest
 
 import android.content.Context
 import android.util.Log
+import sh.taf.billi.alerts.PaymentAlerts
 import sh.taf.billi.data.UnrecognizedSms
 import sh.taf.billi.data.repository.SmsInboxRepository
 import sh.taf.billi.ingest.IngestResult.Outcome
 import sh.taf.billi.widget.BilliWidgets
-import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.bank.BankParserFactory
 import com.pennywiseai.parser.notification.NotificationApps
 import com.pennywiseai.parser.notification.PaymentText
@@ -22,6 +22,7 @@ class PendingAiProcessor(
     private val ingestor: TransactionIngestor,
     private val inbox: SmsInboxRepository,
     private val reader: AiMessageReader,
+    private val alerts: PaymentAlerts,
 ) : PendingAiQueue {
 
     private val running = Mutex()
@@ -62,9 +63,7 @@ class PendingAiProcessor(
         }
         if (saved.isNotEmpty()) BilliWidgets.refresh(context)
         when {
-            saved.size == 1 -> TransactionAlerts.transactionSaved(
-                context, saved.single().transactionId, "Read with AI", saved.single().summary
-            )
+            saved.size == 1 -> alerts.saved(saved.single().transactionId, "Read with AI")
             saved.size > 1 -> TransactionAlerts.aiSummary(context, saved.size)
         }
         if (!stillWaiting && inbox.countPendingAi() == 0) TransactionAlerts.clearPendingAi(context)
@@ -79,7 +78,7 @@ class PendingAiProcessor(
         /** The row is handled and nothing new was saved. */
         data object Done : Step
 
-        data class Saved(val transactionId: Long, val summary: String) : Step
+        data class Saved(val transactionId: Long) : Step
     }
 
     private suspend fun readOne(row: UnrecognizedSms): Step {
@@ -103,7 +102,7 @@ class PendingAiProcessor(
                     else -> inbox.markAiAttempted(row.id)
                 }
                 val id = save.transactionId
-                if (save.saved && id != null) Step.Saved(id, describe(result.transaction, bankName)) else Step.Done
+                if (save.saved && id != null) Step.Saved(id) else Step.Done
             }
         }
     }
@@ -115,14 +114,6 @@ class PendingAiProcessor(
         } else {
             BankParserFactory.getParsers(row.sender).firstOrNull()?.getBankName()
         }
-
-    private fun describe(transaction: ParsedTransaction, bankName: String): String {
-        // Indian grouping, as everywhere else in Billi: ₹1,00,000.
-        val amount = java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "IN"))
-            .apply { maximumFractionDigits = 2 }
-            .format(transaction.amount)
-        return "₹$amount · ${transaction.merchant?.takeIf { it.isNotBlank() } ?: bankName}"
-    }
 
     private companion object {
         const val TAG = "PendingAiProcessor"
