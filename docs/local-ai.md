@@ -87,9 +87,27 @@ engine could use `LanguageModel.availability()` and `LanguageModel.create()`.
 | Scanned PDF | No | No PDF input |
 | Bill scan | Yes for photos and text | Same Quick add ladder |
 | Refine drafts | Yes | Short JSON in, short JSON out |
+| Change from an alert | Yes, once Billi is open | Simple replies need no model. See below |
 
 Local is a rung in the existing ladder. If it fails, is skipped or hits a quota,
 the next rung runs. That is the same failure path as a cloud model.
+
+### Changing a payment from its alert
+
+Each payment alert has a Change reply with category (or account) chips.
+
+1. `alerts/PaymentEditParser` reads simple replies on the phone with no model:
+   "groceries, 450", "paid with SBI", "at Chaayos", "yesterday", "note lunch".
+   It acts only when it understands the whole reply.
+2. Anything else goes to the "Change from an alert" ladder's cloud models, in a
+   worker. The request holds the reply, the payment's fields and the category
+   and account names, never the bank's message.
+3. With only Gemini Nano on the ladder, the alert offers "Finish in Billi",
+   because AICore refuses to run in the background. The typed text stays in
+   Billi's own storage. It isn't put in the intent, since any app can open
+   `MainActivity`.
+
+Undo rides on the alert and does nothing if the payment changed again since.
 
 ## How it is wired
 
