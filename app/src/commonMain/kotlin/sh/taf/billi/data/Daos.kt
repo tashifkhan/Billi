@@ -162,7 +162,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.*, c.name as categoryName, c.icon as categoryIcon, c.color as categoryColor,
-               a.name as accountName, a.icon as accountIcon, a.color as accountColor
+               CASE WHEN a.type = 'Unassigned' THEN 'Account not set' ELSE a.name END as accountName, a.icon as accountIcon, a.color as accountColor
         FROM transactions t
         INNER JOIN categories c ON t.categoryId = c.id
         INNER JOIN accounts a ON t.accountId = a.id
@@ -175,7 +175,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.*, c.name as categoryName, c.icon as categoryIcon, c.color as categoryColor,
-               a.name as accountName, a.icon as accountIcon, a.color as accountColor
+               CASE WHEN a.type = 'Unassigned' THEN 'Account not set' ELSE a.name END as accountName, a.icon as accountIcon, a.color as accountColor
         FROM transactions t
         INNER JOIN categories c ON t.categoryId = c.id
         INNER JOIN accounts a ON t.accountId = a.id
@@ -188,7 +188,7 @@ interface TransactionDao {
     @Query(
         """
         SELECT t.*, c.name as categoryName, c.icon as categoryIcon, c.color as categoryColor,
-               a.name as accountName, a.icon as accountIcon, a.color as accountColor
+               CASE WHEN a.type = 'Unassigned' THEN 'Account not set' ELSE a.name END as accountName, a.icon as accountIcon, a.color as accountColor
         FROM transactions t
         INNER JOIN categories c ON t.categoryId = c.id
         INNER JOIN accounts a ON t.accountId = a.id
@@ -214,6 +214,17 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE transactionHash = :hash LIMIT 1")
     suspend fun getTransactionByHash(hash: String): Transaction?
+
+    /** SMS and notification payments dated [since] or later that have no name or sit in Other. */
+    @Query(
+        """
+        SELECT t.* FROM transactions t JOIN categories c ON c.id = t.categoryId
+        WHERE t.isDeleted = 0 AND t.source IN ('sms', 'notification') AND t.transactionDate >= :since
+          AND (c.name = 'Other' COLLATE NOCASE OR TRIM(COALESCE(t.merchantName, '')) IN ('', 'Unknown Merchant'))
+        ORDER BY t.transactionDate DESC
+        """
+    )
+    fun getUnclearSince(since: String): Flow<List<Transaction>>
 
     /** Imported payments waiting on an app's holding account for the user to pick the real one. */
     @Query(

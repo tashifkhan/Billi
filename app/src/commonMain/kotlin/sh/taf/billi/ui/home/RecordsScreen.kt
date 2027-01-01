@@ -59,6 +59,7 @@ import sh.taf.billi.ui.components.CategoryVisuals
 import sh.taf.billi.ui.components.EmptyState
 import sh.taf.billi.ui.components.BilliTopBar
 import sh.taf.billi.ui.components.TransactionRow
+import sh.taf.billi.ui.app.FullScreen
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.lock.authenticateToShowBalances
 import sh.taf.billi.ui.lock.rememberBiometrics
@@ -119,7 +120,12 @@ fun RecordsScreen(viewModel: HomeViewModel = koinViewModel()) {
 
     CenteredContent {
         Column(modifier = Modifier.fillMaxSize()) {
-            BilliTopBar(title = if (summaryInline) "Billi" else "Transactions")
+            BilliTopBar(
+                title = if (summaryInline) "Billi" else "Transactions",
+                actions = {
+                    ReviewBadge(visible = !selecting, onOpen = { shell?.open(FullScreen.REVIEW) })
+                }
+            )
 
             if (selecting) {
                 SelectionBar(

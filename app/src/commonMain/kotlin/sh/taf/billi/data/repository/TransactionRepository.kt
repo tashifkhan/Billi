@@ -43,6 +43,9 @@ class TransactionRepository(
     /** Imported payments waiting on an app's holding account for the user to pick the real one. */
     val awaitingAccount: Flow<List<Transaction>> = transactionDao.getAwaitingAccount()
 
+    /** Imported payments from [since] on with no name, or filed under Other. */
+    fun unclearSince(since: String): Flow<List<Transaction>> = transactionDao.getUnclearSince(since)
+
     suspend fun awaitingAccountList(): List<Transaction> = transactionDao.getAwaitingAccountList()
 
     /** Same type and amount (±0.01), dated between [fromIso] and [toIso], deleted rows included. */

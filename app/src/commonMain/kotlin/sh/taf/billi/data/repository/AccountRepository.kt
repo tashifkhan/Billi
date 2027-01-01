@@ -5,13 +5,34 @@ import sh.taf.billi.data.Account
 import sh.taf.billi.data.AppDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import sh.taf.billi.notifications.UNASSIGNED_ACCOUNT_TYPE
 
 class AccountRepository(private val db: AppDatabase) {
 
     private val accountDao = db.accountDao()
     private val transactionDao = db.transactionDao()
 
-    val allAccounts: Flow<List<Account>> = accountDao.getAllAccounts()
+    /** The user's accounts. Payment apps' holding rows aren't among them; see [holdingAccounts]. */
+    val allAccounts: Flow<List<Account>> = accountDao.getAllAccounts().map { all -> all.filter { it.type != UNASSIGNED_ACCOUNT_TYPE } }
+
+    /** Where payments wait until the user says which account paid. Never show these as accounts. */
+    val holdingAccounts: Flow<List<Account>> = accountDao.getAllAccounts().map { all -> all.filter { it.type == UNASSIGNED_ACCOUNT_TYPE } }
+
+    /** The row payments from [source] wait on, made on first use. [source] is an app's name or an SMS sender. */
+    suspend fun holdingAccount(source: String): Int =
+        holdingAccounts.first().firstOrNull { it.bankName == source }?.id ?: insertAccount(
+            Account(
+                name = source,
+                type = UNASSIGNED_ACCOUNT_TYPE,
+                openingBalance = 0.0,
+                currentBalance = 0.0,
+                icon = "account_balance_wallet",
+                color = "#A0C4FF",
+                bankName = source,
+                accountLast4 = null
+            )
+        ).toInt()
 
     suspend fun getAccountById(id: Int): Account? = accountDao.getAccountById(id)
 
@@ -23,7 +44,7 @@ class AccountRepository(private val db: AppDatabase) {
     suspend fun getAccountsByLast4(accountLast4: String): List<Account> =
         accountDao.getAccountsByLast4(accountLast4)
 
-    suspend fun getAllAccountsList(): List<Account> = accountDao.getAllAccountsList()
+    suspend fun getAllAccountsList(): List<Account> = accountDao.getAllAccountsList().filter { it.type != UNASSIGNED_ACCOUNT_TYPE }
 
     suspend fun getAccountByBankName(bankName: String): Account? =
         accountDao.getAccountByBankName(bankName)

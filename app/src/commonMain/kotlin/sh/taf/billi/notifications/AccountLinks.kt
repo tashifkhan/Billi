@@ -1,8 +1,9 @@
 package sh.taf.billi.notifications
 
 /**
- * The type of the holding account a notification app's payments wait on until
- * the user says which real account paid. One per app, named after it.
+ * The type of the hidden row a notification app's payments wait on until the
+ * user says which real account paid. One per app, named after it. It isn't an
+ * account to the user: AccountRepository leaves it out of every list.
  */
 const val UNASSIGNED_ACCOUNT_TYPE = "Unassigned"
 

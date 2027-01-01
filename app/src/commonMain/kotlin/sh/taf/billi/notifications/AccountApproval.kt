@@ -7,7 +7,7 @@ import sh.taf.billi.data.repository.TransactionRepository
 import sh.taf.billi.data.repository.nowIso
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 /** A payment waiting for its account, with the app it came from. */
 data class AwaitingAccount(
@@ -34,14 +34,23 @@ class AccountApproval(
     private val links: NotificationImportService
 ) {
     val awaiting: Flow<List<AwaitingAccount>> =
-        combine(transactions.awaitingAccount, accounts.allAccounts) { rows, all ->
+        combine(transactions.awaitingAccount, accounts.holdingAccounts) { rows, all ->
             val names = all.associate { it.id to it.name }
             rows.map { AwaitingAccount(it, names[it.accountId] ?: it.bankName.orEmpty()) }
         }
 
     /** Every real account, for the picker. Holding accounts are left out. */
-    val choices: Flow<List<Account>> =
-        accounts.allAccounts.map { all -> all.filter { it.type != UNASSIGNED_ACCOUNT_TYPE } }
+    val choices: Flow<List<Account>> = accounts.allAccounts
+
+    /**
+     * The account of the newest payment from [sender], an app or an SMS sender,
+     * to offer first. Only a suggestion: nothing moves until the user confirms it.
+     */
+    suspend fun lastAccountFor(sender: String?): Int? {
+        if (sender.isNullOrBlank()) return null
+        val real = accounts.getAllAccountsList().mapTo(HashSet()) { it.id }
+        return transactions.allTransactions.first().firstOrNull { it.smsSender == sender && it.accountId in real }?.accountId
+    }
 
     /**
      * Moves [transactionId] to [accountId]. With [remember], the app's payments

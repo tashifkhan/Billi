@@ -9,6 +9,8 @@ import sh.taf.billi.data.repository.AccountRepository
 import sh.taf.billi.data.repository.BudgetRepository
 import sh.taf.billi.data.repository.CategoryRepository
 import sh.taf.billi.data.repository.RuleRepository
+import sh.taf.billi.review.ReviewQueue
+import sh.taf.billi.ui.review.ReviewViewModel
 import sh.taf.billi.ui.rules.RulePrompts
 import sh.taf.billi.ui.rules.RulesViewModel
 import sh.taf.billi.data.repository.DebtRepository
@@ -94,6 +96,8 @@ val coreModule = module {
     single { sh.taf.billi.assistant.AssistantActions(get(), get(), get(), get(), get()) }
     // Needs NotificationImportService, which each platform binds.
     singleOf(::AccountApproval)
+    // Needs ReviewPrefs, which each platform binds too.
+    singleOf(::ReviewQueue)
 }
 
 /** The AI services. Each platform binds the stores, the cache and the notifier. */
@@ -130,6 +134,7 @@ val viewModelModule = module {
     viewModelOf(::SmsViewModel)
     viewModelOf(::NotificationImportViewModel)
     viewModelOf(::AccountApprovalViewModel)
+    viewModelOf(::ReviewViewModel)
     viewModelOf(::StatementImportViewModel)
     viewModelOf(::BackupViewModel)
     viewModelOf(::AiViewModel)
