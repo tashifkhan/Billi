@@ -1,5 +1,10 @@
 package sh.taf.billi.ui.transaction
 
+import sh.taf.billi.ui.quickadd.AiReviewHeading
+import sh.taf.billi.ui.quickadd.AiDraftRow
+import sh.taf.billi.ui.format.formatMoney
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import sh.taf.billi.ui.components.AdaptiveSheet
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.BilliCalendar
@@ -44,7 +49,8 @@ import sh.taf.billi.ui.statement.rememberStatementPicker
 import androidx.compose.runtime.saveable.rememberSaveable
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.theme.spacing
-import sh.taf.billi.ui.quickadd.AiNoteStep
+import sh.taf.billi.ui.quickadd.AiAddFlow
+import sh.taf.billi.ui.quickadd.AiNoteForm
 import sh.taf.billi.ui.quickadd.AiReviewStep
 import sh.taf.billi.ui.quickadd.AiAddViewModel
 import sh.taf.billi.ui.ai.LocalAiEnabled
@@ -76,6 +82,7 @@ fun AddTransactionSheet(
     val openFiles = rememberStatementPicker { aiViewModel.addFiles(it) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = rememberHaptics()
+    val moments = LocalMoments.current
     val accounts by viewModel.accounts.collectAsState()
     val categories by viewModel.categories.collectAsState()
     val settings by viewModel.settings.collectAsState()
@@ -152,22 +159,24 @@ fun AddTransactionSheet(
                 .padding(bottom = MaterialTheme.spacing.large)
                 .navigationBarsPadding()
         ) {
-            Text(
-                text = "New transaction",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = when {
-                    !withAi -> "Log a manual expense or income"
-                    aiState.reviewing -> "Edit anything that looks off, then save"
-                    else -> "Describe it, or attach receipts, bills, PDFs and spreadsheets"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(MaterialTheme.spacing.medium))
+            // A draft being checked brings its own title.
+            if (!(withAi && aiState.reviewing)) {
+                Text(
+                    text = "New transaction",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (withAi) {
+                        "Describe it, or attach receipts, bills, PDFs and spreadsheets"
+                    } else {
+                        "Log a manual expense or income"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(MaterialTheme.spacing.medium))
+            }
 
             if (aiEnabled && !(withAi && aiState.reviewing)) {
                 PillTabs(
@@ -179,49 +188,58 @@ fun AddTransactionSheet(
             }
 
             if (withAi) {
-                if (aiState.reviewing) {
-                    AiReviewStep(
-                        state = aiState,
-                        categories = categories,
-                        accounts = accounts,
-                        currency = currency,
-                        onBack = aiViewModel::backToNote,
-                        onUpdate = aiViewModel::updateRow,
-                        onRemove = aiViewModel::removeRow,
-                        onSelectAll = aiViewModel::setAllSelected,
-                        onRefine = aiViewModel::refine,
-                        onSave = {
-                            haptics.confirm()
-                            aiViewModel.save(onSaved = onDismiss)
-                        }
-                    )
-                } else {
-                    AiNoteStep(
-                        state = aiState,
-                        aiReady = aiReady,
-                        canHear = aiCanHear,
-                        onNoteChange = aiViewModel::setNote,
-                        onAddPhotos = {
-                            aiViewModel.onExternalActivityLaunched()
-                            openPhotos()
-                        },
-                        onAddFiles = {
-                            aiViewModel.onExternalActivityLaunched()
-                            openFiles()
-                        },
-                        onRemoveFile = aiViewModel::removeFile,
-                        onVoiceRecorded = aiViewModel::setVoice,
-                        onRemoveVoice = aiViewModel::removeVoice,
-                        onBeforeMicPrompt = aiViewModel::onExternalActivityLaunched,
-                        onDraft = {
-                            keyboardController?.hide()
-                            focusManager.clearFocus()
-                            aiViewModel.draft()
-                        },
-                        onCancel = aiViewModel::cancel,
-                        onOpenAiSettings = onOpenAiSettings
-                    )
-                }
+                AiAddFlow(
+                    state = aiState,
+                    onCancel = aiViewModel::cancel,
+                    heading = { shown -> AiReviewHeading(shown, aiViewModel::backToNote, aiViewModel::setAllSelected) },
+                    form = { shown ->
+                        AiNoteForm(
+                            state = shown,
+                            aiReady = aiReady,
+                            canHear = aiCanHear,
+                            onNoteChange = aiViewModel::setNote,
+                            onAddPhotos = {
+                                aiViewModel.onExternalActivityLaunched()
+                                openPhotos()
+                            },
+                            onAddFiles = {
+                                aiViewModel.onExternalActivityLaunched()
+                                openFiles()
+                            },
+                            onRemoveFile = aiViewModel::removeFile,
+                            onVoiceRecorded = aiViewModel::setVoice,
+                            onRemoveVoice = aiViewModel::removeVoice,
+                            onBeforeMicPrompt = aiViewModel::onExternalActivityLaunched,
+                            onDraft = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                aiViewModel.draft()
+                            },
+                            onOpenAiSettings = onOpenAiSettings
+                        )
+                    },
+                    review = { shown ->
+                        AiReviewStep(
+                            state = shown,
+                            categories = categories,
+                            accounts = accounts,
+                            currency = currency,
+                            onUpdate = aiViewModel::updateRow,
+                            onRemove = aiViewModel::removeRow,
+                            onRefine = aiViewModel::refine,
+                            onSave = {
+                                haptics.confirm()
+                                val picked = shown.rows.filter { it.selected }
+                                aiViewModel.save(
+                                    onSaved = {
+                                        onDismiss()
+                                        savedMoment(picked, currency)?.let(moments::show)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                )
             } else {
             TransactionTypeChoice(
                 type = type,
@@ -332,6 +350,13 @@ fun AddTransactionSheet(
                         debtShares = shares
                     )
                     onDismiss()
+                    moments.show(
+                        Moment.Tucked(
+                            title = merchant ?: if (type == "income") "Income" else "Expense",
+                            amount = formatMoney(currency, amount),
+                            coins = type == "income"
+                        )
+                    )
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -373,4 +398,14 @@ fun AddTransactionSheet(
             }
         )
     }
+}
+
+/** What goes into the wallet after saving AI drafts: the payment itself, or how many there were. */
+private fun savedMoment(saved: List<AiDraftRow>, currency: String): Moment? {
+    val only = saved.singleOrNull() ?: return if (saved.isEmpty()) null else Moment.Tucked("Saved", "${saved.size} payments", isMoney = false)
+    return Moment.Tucked(
+        title = only.title.trim().ifBlank { "Saved" },
+        amount = only.amount?.let { formatMoney(currency, it) },
+        coins = only.type == "income"
+    )
 }

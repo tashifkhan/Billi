@@ -11,6 +11,7 @@ import sh.taf.billi.ui.categories.CategoriesScreen
 import sh.taf.billi.ui.settings.CurrencyScreen
 import sh.taf.billi.ui.rules.RulesScreen
 import sh.taf.billi.ui.notifications.NotificationImportScreen
+import sh.taf.billi.ui.review.ReviewScreen
 import sh.taf.billi.ui.sms.SmsSetupScreen
 import sh.taf.billi.ui.statement.StatementImportScreen
 
@@ -44,6 +45,7 @@ fun FullScreenHost(
         FullScreen.CATEGORIES -> CategoriesScreen(onBack = close)
         FullScreen.CURRENCY -> CurrencyScreen(onBack = close)
         FullScreen.BACKUP -> BackupScreen(onBack = close)
+        FullScreen.REVIEW -> ReviewScreen(onBack = close)
         FullScreen.ABOUT -> {
             val onboarding: OnboardingViewModel = koinViewModel()
             AboutScreen(

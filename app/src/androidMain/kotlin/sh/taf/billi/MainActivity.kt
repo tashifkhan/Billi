@@ -3,11 +3,13 @@ package sh.taf.billi
 import android.content.Intent
 import org.koin.compose.viewmodel.koinViewModel
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -19,7 +21,9 @@ import sh.taf.billi.ingest.PendingAiQueue
 import sh.taf.billi.ingest.TransactionAlerts
 import sh.taf.billi.sync.SyncScheduling
 import kotlinx.coroutines.runBlocking
+import sh.taf.billi.alerts.PaymentReplies
 import sh.taf.billi.core.AppNavigator
+import sh.taf.billi.core.SnackbarManager
 import sh.taf.billi.ui.app.AppViewModel
 import sh.taf.billi.ui.app.BilliApp
 import sh.taf.billi.ui.sms.SmsViewModel
@@ -34,6 +38,9 @@ class MainActivity : FragmentActivity(), KoinComponent {
     private val smsViewModel: SmsViewModel by viewModel()
     private val pendingAi: PendingAiQueue by inject()
     private val appNavigator: AppNavigator by inject()
+    private val replies: PaymentReplies by inject()
+    private val snackbar: SnackbarManager by inject()
+    private var editToFinish: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,6 +49,7 @@ class MainActivity : FragmentActivity(), KoinComponent {
         seedDemoDataIfAsked()
         handleWidgetIntent(intent)
         handleTransactionIntent(intent)
+        handleFinishEditIntent(intent)
         // A recreated activity still holds the share intent it already handed over.
         if (savedInstanceState == null) handleShareIntent(intent)
         setContent { BilliApp() }
@@ -69,6 +77,7 @@ class MainActivity : FragmentActivity(), KoinComponent {
         DebugLocalAi.handle(this, intent)
         handleWidgetIntent(intent)
         handleTransactionIntent(intent)
+        handleFinishEditIntent(intent)
         handleShareIntent(intent)
     }
 
@@ -84,6 +93,30 @@ class MainActivity : FragmentActivity(), KoinComponent {
         // Consumed once, so rotating the screen doesn't reopen it.
         intent.removeExtra(TransactionAlerts.EXTRA_TRANSACTION_ID)
         if (id in 1..Int.MAX_VALUE) appNavigator.openTransaction(id.toInt())
+    }
+
+    /** "Finish in Billi" on a payment alert. Waits for onResume, since Gemini Nano only runs on screen. */
+    private fun handleFinishEditIntent(intent: Intent?) {
+        val id = intent?.getIntExtra(TransactionAlerts.EXTRA_FINISH_EDIT, 0) ?: return
+        intent.removeExtra(TransactionAlerts.EXTRA_FINISH_EDIT)
+        if (id > 0) editToFinish = id
+    }
+
+    private fun finishEdit(id: Int) {
+        lifecycleScope.launch {
+            // A toast, since Billi may have opened on a full-screen page, which hides snackbars.
+            Toast.makeText(this@MainActivity, "Reading your change on this phone", Toast.LENGTH_SHORT).show()
+            val result = withContext(Dispatchers.IO) { replies.finishInApp(id) } ?: return@launch
+            when (result) {
+                is PaymentReplies.Finished.Changed -> snackbar.show(result.line, if (result.undo != null) "Undo" else null) {
+                    lifecycleScope.launch(Dispatchers.IO) { result.undo?.let { replies.undoInApp(it) } }
+                }
+                is PaymentReplies.Finished.Problem ->
+                    Toast.makeText(this@MainActivity, result.line, Toast.LENGTH_LONG).show()
+            }
+            // Only now: the payment's screen keeps the name and note it opened with.
+            appNavigator.openTransaction(id)
+        }
     }
 
     /** Files and text from [sh.taf.billi.share.ShareActivity], for "Add with AI". */
@@ -111,6 +144,10 @@ class MainActivity : FragmentActivity(), KoinComponent {
 
     override fun onResume() {
         super.onResume()
+        editToFinish?.let {
+            editToFinish = null
+            finishEdit(it)
+        }
         // Gemini Nano may refuse to run from the notification service. Retry the
         // messages kept for it now that Billi is in front, then alert the user.
         lifecycleScope.launch(Dispatchers.IO) {

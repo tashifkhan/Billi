@@ -10,6 +10,7 @@ import sh.taf.billi.data.repository.TransactionRepository
 import sh.taf.billi.ingest.IngestResult.Outcome
 import sh.taf.billi.notifications.NotificationImportService
 import sh.taf.billi.notifications.UNASSIGNED_ACCOUNT_TYPE
+import sh.taf.billi.review.UNKNOWN_MERCHANT
 import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
 import com.pennywiseai.parser.notification.AutopayAlert
@@ -285,14 +286,14 @@ class TransactionWriter(
     /**
      * Which of the user's accounts an app's notification belongs to, in order:
      * the link for these digits, the only account ending in them, the app's
-     * default link, then the only account that fits the app (the only one at
-     * that bank for a bank app, the only bank account for a UPI app). Null hands
-     * a bank app with digits to [bankAccount], the same as its SMS. Otherwise the
-     * payment waits on the app's holding account until the user picks one.
+     * default link, then, for a bank app, the only account at that bank. Null
+     * hands a bank app with digits to [bankAccount], the same as its SMS. A
+     * payment app is never guessed at: its payment waits on the app's holding
+     * row until the user picks the account, or the bank's own message names it.
      */
     private suspend fun appAccount(parsed: ParsedTransaction, app: NotificationApp): Int? {
         val last4 = parsed.accountLast4?.takeIf { it.isNotBlank() }
-        val real = accountRepository.getAllAccountsList().filter { it.type != UNASSIGNED_ACCOUNT_TYPE }
+        val real = accountRepository.getAllAccountsList()
         fun usable(id: Int?) = id?.takeIf { wanted -> real.any { it.id == wanted } }
         val isBank = app.kind == NotificationAppKind.BANK
         // A bank app's payments belong to that bank ("HDFC Bank"); a UPI app's name is no bank.
@@ -307,34 +308,11 @@ class TransactionWriter(
         }
         usable(links?.linkedAccount(app.packageName, null))?.let { return it }
 
-        val only = if (isBank) {
-            real.singleOrNull { bank != null && it.bankName.equals(bank, ignoreCase = true) }
-        } else {
-            real.singleOrNull { it.type == BANK_ACCOUNT_TYPE }
-        }
+        val only = real.singleOrNull { bank != null && it.bankName.equals(bank, ignoreCase = true) }
         if (only != null) return only.id
         // New digits from a bank's own parser: an account like its SMS would make.
         if (isBank && bank != null && last4 != null) return null
-        return holdingAccount(app.name)
-    }
-
-    /** The app's holding account, made on first use. */
-    private suspend fun holdingAccount(appName: String): Int {
-        accountRepository.getAllAccountsList()
-            .firstOrNull { it.type == UNASSIGNED_ACCOUNT_TYPE && it.bankName == appName }
-            ?.let { return it.id }
-        return accountRepository.insertAccount(
-            Account(
-                name = appName,
-                type = UNASSIGNED_ACCOUNT_TYPE,
-                openingBalance = 0.0,
-                currentBalance = 0.0,
-                icon = "account_balance_wallet",
-                color = colorFor(appName),
-                bankName = appName,
-                accountLast4 = null
-            )
-        ).toInt()
+        return accountRepository.holdingAccount(app.name)
     }
 
     /** A bank SMS's account: by bank and digits, else the bank's only account, else a new one. */
@@ -391,7 +369,6 @@ class TransactionWriter(
         private const val TAG = "TransactionWriter"
         const val SOURCE_SMS = "sms"
         const val SOURCE_NOTIFICATION = "notification"
-        private const val UNKNOWN_MERCHANT = "Unknown Merchant"
 
         private const val BANK_ACCOUNT_TYPE = "Bank Account"
 

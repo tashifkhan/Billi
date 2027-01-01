@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.backup
 
+import sh.taf.billi.ui.backup.BackupViewModel.Companion.formatSize
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import sh.taf.billi.ui.platform.isWebPlatform
 import sh.taf.billi.ui.platform.onThisDevice
 
@@ -74,6 +77,21 @@ fun BackupScreen(
         showNextcloud = false
         backup.onExternalActivityLaunched()
         launchers.openUrl(url)
+    }
+
+    // A backup that finishes while you watch goes into Billi's wallet.
+    val moments = LocalMoments.current
+    var backedUpBefore by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(busy != null, config.lastBackupAt) {
+        val before = backedUpBefore
+        if (busy != null) {
+            if (before == null) backedUpBefore = config.lastBackupAt
+        } else if (before != null) {
+            backedUpBefore = null
+            if (config.lastBackupAt > before) {
+                moments.show(Moment.Tucked("Backed up", formatSize(config.lastBackupSize), isMoney = false))
+            }
+        }
     }
 
     val cloudUnavailable = backup.cloudUnavailableMessage

@@ -244,7 +244,7 @@ fun NotificationImportScreen(
                             )
                         }
                     }
-                    Note("Keep “Always use” on to send that app's future payments there too.")
+                    Note("Turn on “Always use” to send that app's future payments there without asking.")
                 }
             }
 

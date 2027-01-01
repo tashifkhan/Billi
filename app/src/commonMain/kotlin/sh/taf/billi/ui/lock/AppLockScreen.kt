@@ -1,5 +1,10 @@
 package sh.taf.billi.ui.lock
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import sh.taf.billi.ui.components.BilliMascot
 import sh.taf.billi.ui.components.BilliMood
 import sh.taf.billi.ui.platform.PlatformBackHandler
@@ -81,7 +86,14 @@ fun AppLockScreen(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                BilliMascot(mood = BilliMood.Guarding, size = 132.dp, animate = true)
+                // A failed unlock worries Billi for a moment, then it's back on guard.
+                var worried by remember { mutableStateOf(false) }
+                LaunchedEffect(errorMessage) {
+                    worried = !errorMessage.isNullOrBlank()
+                    delay(1800)
+                    worried = false
+                }
+                BilliMascot(mood = if (worried) BilliMood.Oops else BilliMood.Guarding, size = 132.dp, animate = true)
 
                 Spacer(Modifier.height(MaterialTheme.spacing.large))
 

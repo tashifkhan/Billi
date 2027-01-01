@@ -19,7 +19,8 @@ enum class FullScreen(val title: String) {
     CATEGORIES("Categories"),
     CURRENCY("Currency"),
     BACKUP("Backup"),
-    ABOUT("About")
+    ABOUT("About"),
+    REVIEW("Review")
 }
 
 /** The bottom sheets the FAB and widgets open over the tabs. */

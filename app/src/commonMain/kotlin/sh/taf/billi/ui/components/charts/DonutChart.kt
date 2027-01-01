@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.components.charts
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import sh.taf.billi.platform.radiansToDegrees
 import sh.taf.billi.platform.formatFixed
 import androidx.compose.foundation.Canvas
@@ -48,6 +49,7 @@ fun DonutChart(
     var selected by remember(entries) { mutableStateOf<Int?>(null) }
     val haptics = rememberHaptics()
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val drawIn = rememberDrawIn(entries.map { it.value })
     val gapDegrees = if (entries.size > 1) 3f else 0f
     val pick = selected?.let { entries.getOrNull(it) }
 
@@ -113,9 +115,13 @@ fun DonutChart(
                     style = Stroke(width = stroke, cap = StrokeCap.Round)
                 )
                 var startAngle = -90f
+                // One sweep round the ring, each slice picking up where the last one ended.
+                val reach = -90f + 360f * FastOutSlowInEasing.transform(drawIn.value)
                 entries.forEachIndexed { index, entry ->
                     val rawSweep = ((entry.value / total) * 360f).toFloat()
-                    val sweep = (rawSweep - gapDegrees).coerceAtLeast(0f)
+                    val sweep = (rawSweep - gapDegrees)
+                        .coerceAtMost(reach - startAngle - gapDegrees / 2f)
+                        .coerceAtLeast(0f)
                     if (sweep > 0f) {
                         val isSelected = selected == index
                         val dimmed = selected != null && !isSelected

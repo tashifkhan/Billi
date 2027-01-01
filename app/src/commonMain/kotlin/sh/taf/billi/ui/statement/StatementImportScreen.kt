@@ -95,6 +95,8 @@ fun StatementImportScreen(
                 total = s.totalChunks,
                 currentFile = s.currentFile,
                 totalFiles = s.totalFiles,
+                fileName = s.fileName,
+                preview = s.preview,
                 onContinueInBackground = onBack
             )
 

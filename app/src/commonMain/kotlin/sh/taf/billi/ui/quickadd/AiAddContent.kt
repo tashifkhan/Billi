@@ -1,9 +1,12 @@
 package sh.taf.billi.ui.quickadd
 
+import sh.taf.billi.ui.components.groupPositionOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
-import sh.taf.billi.ui.components.markdown.MarkdownField
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -14,12 +17,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import sh.taf.billi.ui.components.riseIn
+import sh.taf.billi.ui.reading.RevealTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,7 +48,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Mic
@@ -46,7 +55,6 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,78 +72,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ai.QuickAddFailure
 import sh.taf.billi.data.Account
 import sh.taf.billi.data.Category
-import sh.taf.billi.platform.formatDate
-import sh.taf.billi.platform.parseDate
-import sh.taf.billi.ui.components.AccountPicker
-import sh.taf.billi.ui.components.CategoryPicker
-import sh.taf.billi.ui.components.PillTabs
-import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.haptics.rememberHaptics
 import sh.taf.billi.ui.platform.handCursor
-import sh.taf.billi.ui.theme.ExpenseRed
-import sh.taf.billi.ui.theme.IncomeGreen
 import sh.taf.billi.ui.theme.spacing
-import sh.taf.billi.ui.transaction.AddDateTimeRow
 import sh.taf.billi.ui.transaction.TransactionDatePickerDialog
 import sh.taf.billi.ui.transaction.TransactionTimePickerDialog
 
 /** The note and attachments that go to the model. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AiNoteStep(
-    state: AiAddUiState,
-    aiReady: Boolean,
-    canHear: Boolean,
-    onNoteChange: (String) -> Unit,
-    onAddPhotos: () -> Unit,
-    onAddFiles: () -> Unit,
-    onRemoveFile: (Int) -> Unit,
-    onVoiceRecorded: (VoiceClip) -> Unit,
-    onRemoveVoice: () -> Unit,
-    onBeforeMicPrompt: () -> Unit,
-    onDraft: () -> Unit,
-    onCancel: () -> Unit,
-    onOpenAiSettings: () -> Unit,
-) {
-    val drafting = state.busy == AiBusy.DRAFTING
-    AnimatedContent(
-        targetState = drafting,
-        transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
-        label = "ai note step"
-    ) { reading ->
-        if (reading) {
-            AiReadingPanel(state = state, onCancel = onCancel)
-        } else {
-            AiNoteForm(
-                state = state,
-                aiReady = aiReady,
-                canHear = canHear,
-                onNoteChange = onNoteChange,
-                onAddPhotos = onAddPhotos,
-                onAddFiles = onAddFiles,
-                onRemoveFile = onRemoveFile,
-                onVoiceRecorded = onVoiceRecorded,
-                onRemoveVoice = onRemoveVoice,
-                onBeforeMicPrompt = onBeforeMicPrompt,
-                onDraft = onDraft,
-                onOpenAiSettings = onOpenAiSettings
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AiNoteForm(
+internal fun AiNoteForm(
     state: AiAddUiState,
     aiReady: Boolean,
     canHear: Boolean,
@@ -357,15 +310,26 @@ private fun FileTile(file: AttachedFile, onRemove: () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 2.dp),
+            modifier = Modifier.padding(start = if (file.preview != null) 6.dp else 12.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                if (file.isImage) Icons.Rounded.Image else Icons.Rounded.Description,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
+            Crossfade(targetState = file.preview, label = "file thumbnail") { preview ->
+                if (preview != null) {
+                    Image(
+                        bitmap = preview.image,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.padding(vertical = 6.dp).size(36.dp).clip(RoundedCornerShape(10.dp))
+                    )
+                } else {
+                    Icon(
+                        if (file.isImage) Icons.Rounded.Image else Icons.Rounded.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(vertical = 15.dp).size(18.dp)
+                    )
+                }
+            }
             Spacer(Modifier.width(MaterialTheme.spacing.smaller))
             Text(
                 file.name,
@@ -381,6 +345,31 @@ private fun FileTile(file: AttachedFile, onRemove: () -> Unit) {
     }
 }
 
+/** The review's title row, with the way back. Several drafts can be ticked or unticked together. */
+@Composable
+internal fun AiReviewHeading(state: AiAddUiState, onBack: () -> Unit, onSelectAll: (Boolean) -> Unit) {
+    val busy = state.busy != null
+    val allSelected = state.rows.all { it.selected }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Lines the arrow up with the cards' edge, past the button's own padding.
+        IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.offset(x = (-12).dp).handCursor()) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to your note")
+        }
+        Box(Modifier.weight(1f).offset(x = (-8).dp)) {
+            RevealTitle(
+                text = if (state.rows.size == 1) "Check this draft" else "Check ${state.rows.size} drafts",
+                style = MaterialTheme.typography.headlineSmall,
+                delayMillis = 200
+            )
+        }
+        if (state.rows.size > 1) {
+            TextButton(onClick = { onSelectAll(!allSelected) }, enabled = !busy) {
+                Text(if (allSelected) "Select none" else "Select all")
+            }
+        }
+    }
+}
+
 /** The drafts, each editable, with a box to ask the model for changes. */
 @Composable
 internal fun AiReviewStep(
@@ -388,10 +377,8 @@ internal fun AiReviewStep(
     categories: List<Category>,
     accounts: List<Account>,
     currency: String,
-    onBack: () -> Unit,
     onUpdate: (AiDraftRow) -> Unit,
     onRemove: (Int) -> Unit,
-    onSelectAll: (Boolean) -> Unit,
     onRefine: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -400,33 +387,19 @@ internal fun AiReviewStep(
     var pickDateFor by remember { mutableStateOf<AiDraftRow?>(null) }
     var pickTimeFor by remember { mutableStateOf<AiDraftRow?>(null) }
     val busy = state.busy != null
-    val allSelected = state.rows.all { it.selected }
 
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, enabled = !busy, modifier = Modifier.handCursor()) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to your note")
-            }
-            Text(
-                text = if (state.rows.size == 1) "Check this draft" else "Check ${state.rows.size} drafts",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            if (state.rows.size > 1) {
-                TextButton(onClick = { onSelectAll(!allSelected) }, enabled = !busy) {
-                    Text(if (allSelected) "Select none" else "Select all")
-                }
-            }
-        }
-
-        state.transcript?.let { TranscriptNote(it) }
-        if (state.failures.isNotEmpty()) FailureNote(state.failures)
-
-        state.rows.forEach { row ->
-            DraftCard(
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        state.rows.forEachIndexed { index, row ->
+            key(row.key) {
+            DraftReceipt(
+                // One after another, after the heading. Past the first few they arrive together.
+                modifier = Modifier.riseIn(rise = 20.dp, delayMillis = 300 + 70 * index.coerceAtMost(6)),
                 row = row,
-                expanded = expandedKey == row.key,
+                position = groupPositionOf(index, state.rows.size),
+                // A draft on its own has nothing to fold away for.
+                expanded = expandedKey == row.key || state.rows.size == 1,
+                only = state.rows.size == 1,
                 enabled = !busy,
                 categories = categories,
                 accounts = accounts,
@@ -437,9 +410,13 @@ internal fun AiReviewStep(
                 onPickDate = { pickDateFor = row },
                 onPickTime = { pickTimeFor = row },
             )
+            }
+        }
         }
 
-        Spacer(Modifier.height(MaterialTheme.spacing.smaller))
+        state.transcript?.let { TranscriptNote(it) }
+        if (state.failures.isNotEmpty()) FailureNote(state.failures)
+
         OutlinedTextField(
             value = instruction,
             onValueChange = { instruction = it },
@@ -448,6 +425,13 @@ internal fun AiReviewStep(
             placeholder = { Text("Ask AI to change something") },
             singleLine = true,
             shape = MaterialTheme.shapes.extraLarge,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent
+            ),
             leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
             trailingIcon = {
                 IconButton(
@@ -473,13 +457,12 @@ internal fun AiReviewStep(
 
         state.error?.let { ErrorNote(it) }
 
-        Spacer(Modifier.height(MaterialTheme.spacing.small))
         val count = state.selectedCount
         Button(
             onClick = onSave,
             enabled = count > 0 && !busy,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = MaterialTheme.shapes.extraLarge
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = CircleShape
         ) {
             if (state.busy == AiBusy.SAVING) {
                 CircularProgressIndicator(
@@ -529,183 +512,6 @@ internal fun AiReviewStep(
 }
 
 @Composable
-private fun DraftCard(
-    row: AiDraftRow,
-    expanded: Boolean,
-    enabled: Boolean,
-    categories: List<Category>,
-    accounts: List<Account>,
-    currency: String,
-    onExpand: () -> Unit,
-    onUpdate: (AiDraftRow) -> Unit,
-    onRemove: () -> Unit,
-    onPickDate: () -> Unit,
-    onPickTime: () -> Unit,
-) {
-    val haptics = rememberHaptics()
-    val isIncome = row.type == "income"
-    val category = categories.firstOrNull { it.id == row.categoryId }
-    val account = accounts.firstOrNull { it.id == row.accountId }
-    val ofType = categories.filter { it.type == row.type }
-
-    Card(
-        onClick = onExpand,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().animateContentSize().handCursor(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = if (expanded) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.small),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = row.selected,
-                enabled = enabled,
-                onCheckedChange = {
-                    haptics.toggle(it)
-                    onUpdate(row.copy(selected = it))
-                },
-                modifier = Modifier.semantics { contentDescription = "Include ${row.title}" }
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = row.title.ifBlank { "Untitled" },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = listOfNotNull(dateLabel(row.date), category?.name, account?.name).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                row.duplicateNote?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-            Spacer(Modifier.width(MaterialTheme.spacing.small))
-            Text(
-                text = row.amount?.let { (if (isIncome) "+" else "−") + formatMoney(currency, it) } ?: "No amount",
-                style = MaterialTheme.typography.titleSmall,
-                color = when {
-                    row.amount == null -> MaterialTheme.colorScheme.error
-                    isIncome -> IncomeGreen
-                    else -> ExpenseRed
-                },
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MaterialTheme.spacing.medium)
-                    .padding(bottom = MaterialTheme.spacing.medium),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
-            ) {
-                PillTabs(
-                    options = listOf("Expense" to "expense", "Income" to "income"),
-                    selected = row.type,
-                    onSelect = { type ->
-                        if (type != row.type) {
-                            val sameName = categories.firstOrNull {
-                                it.type == type && it.name.equals(category?.name, ignoreCase = true)
-                            }
-                            val next = sameName ?: categories.firstOrNull { it.type == type }
-                            onUpdate(row.copy(type = type, categoryId = next?.id))
-                        }
-                    },
-                    height = 44.dp
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                    OutlinedTextField(
-                        value = row.amountText,
-                        onValueChange = { text ->
-                            if (text.isEmpty() || text.matches(Regex("""\d*\.?\d{0,2}"""))) {
-                                onUpdate(row.copy(amountText = text))
-                            }
-                        },
-                        label = { Text("Amount") },
-                        prefix = { Text(currency) },
-                        singleLine = true,
-                        isError = row.amount == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                        modifier = Modifier.weight(0.42f)
-                    )
-                    OutlinedTextField(
-                        value = row.title,
-                        onValueChange = { onUpdate(row.copy(title = it)) },
-                        label = { Text("Title") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        modifier = Modifier.weight(0.58f)
-                    )
-                }
-                MarkdownField(
-                    value = row.note,
-                    onValueChange = { onUpdate(row.copy(note = it)) },
-                    label = "Description",
-                    placeholder = "Optional",
-                    alwaysOpen = true,
-                    minHeight = 48.dp
-                )
-                AddDateTimeRow(
-                    dateLabel = dateLabel(row.date),
-                    timeLabel = timeLabel(row.time),
-                    onPickDate = onPickDate,
-                    onPickTime = onPickTime
-                )
-                CategoryPicker(
-                    categories = ofType,
-                    selectedId = row.categoryId,
-                    onSelect = { onUpdate(row.copy(categoryId = it)) },
-                    emptyText = "No ${row.type} categories yet",
-                    type = row.type
-                )
-                AccountPicker(
-                    accounts = accounts,
-                    selectedId = row.accountId,
-                    onSelect = { onUpdate(row.copy(accountId = it)) }
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "From ${row.origin}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = onRemove, modifier = Modifier.handCursor()) {
-                        Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Remove")
-                    }
-                    TextButton(onClick = onExpand, modifier = Modifier.handCursor()) { Text("Done") }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ErrorNote(message: String) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -741,15 +547,4 @@ private fun FailureNote(failures: List<QuickAddFailure>) {
             )
         }
     }
-}
-
-private fun dateLabel(date: String): String =
-    parseDate(date, "yyyy-MM-dd", machine = true)?.let { formatDate(it, "EEE, d MMM yyyy") } ?: date
-
-private fun timeLabel(time: String): String {
-    val parts = time.split(":")
-    val h = parts.getOrNull(0)?.toIntOrNull() ?: return time
-    val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    val hour12 = if (h % 12 == 0) 12 else h % 12
-    return "$hour12:${m.toString().padStart(2, '0')} ${if (h < 12) "AM" else "PM"}"
 }

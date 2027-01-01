@@ -35,7 +35,9 @@ fun AccountPicker(
     emptyText: String = "Add an account first from the Accounts tab",
     label: String = "Account",
     /** Shown while nothing is picked. */
-    placeholder: String = "Select account"
+    placeholder: String = "Select account",
+    /** Draws the closed field, for a page with its own look. Null draws the usual card. */
+    field: (@Composable (selected: Account?, open: () -> Unit) -> Unit)? = null
 ) {
     val selected = accounts.firstOrNull { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
@@ -51,7 +53,10 @@ fun AccountPicker(
         return
     }
 
-    PickerCollapsedRow(
+    if (field != null) field(selected) {
+        haptics.click()
+        showSheet = true
+    } else PickerCollapsedRow(
         modifier = modifier,
         label = label,
         title = selected?.name ?: placeholder,

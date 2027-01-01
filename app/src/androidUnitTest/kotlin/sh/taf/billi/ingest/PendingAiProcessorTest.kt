@@ -35,7 +35,7 @@ class PendingAiProcessorTest {
     fun tearDown() = fixture.db.close()
 
     private fun pending(f: IngestFixture = fixture) =
-        PendingAiProcessor(context, f.ingestor, f.inbox, f.reader!!)
+        PendingAiProcessor(context, f.ingestor, f.inbox, f.reader!!, f.alerts(context))
 
     private fun queue(sender: String, body: String, source: String, senderName: String? = null) = runBlocking {
         fixture.inbox.insertUnrecognizedSms(
@@ -69,7 +69,7 @@ class PendingAiProcessorTest {
         assertEquals("Acme payroll", row.merchantName)
         assertEquals("Google Pay", row.bankName)
         assertTrue(fixture.inbox.pendingForAi().isEmpty())
-        assertTrue(postedTitles().toString(), "Read with AI" in postedTitles())
+        assertTrue(postedTitles().toString(), "₹5,000 from Acme payroll" in postedTitles())
     }
 
     @Test

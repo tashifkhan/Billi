@@ -22,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
@@ -39,6 +38,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import sh.taf.billi.ui.format.formatMoney
 import sh.taf.billi.ui.ai.LocalAiEnabled
 import sh.taf.billi.ui.haptics.rememberHaptics
+import sh.taf.billi.ui.reading.BilliReading
+import sh.taf.billi.ui.reading.PhotoPreview
+import sh.taf.billi.ui.reading.ReadingSubject
+import sh.taf.billi.ui.reading.readingShimmer
 import sh.taf.billi.ui.theme.spacing
 
 private val AMOUNT = Regex("""\d*\.?\d{0,2}""")
@@ -54,6 +57,7 @@ internal fun SplitItemsEditor(
     outcome: SplitOutcome,
     currency: String,
     scanning: Boolean,
+    scanPhoto: PhotoPreview? = null,
     scanMessage: String? = null,
     onPlanChange: (SplitPlan) -> Unit,
     onTakePhoto: () -> Unit,
@@ -69,12 +73,17 @@ internal fun SplitItemsEditor(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller)
     ) {
         if (scanning) {
-            Text(
-                "Reading the bill",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            BilliReading(
+                subject = scanPhoto?.let { ReadingSubject.Photo(it) } ?: ReadingSubject.Page("Bill"),
+                reading = true,
+                scale = 0.8f,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Text(
+                "Reading the bill…",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.align(Alignment.CenterHorizontally).readingShimmer()
+            )
         } else if (LocalAiEnabled.current) {
             // A model reads the bill, so the buttons go when AI is off.
             Row(

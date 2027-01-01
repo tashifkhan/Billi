@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.subscriptions
 
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import sh.taf.billi.ui.components.BilliMascot
 import sh.taf.billi.ui.components.BilliMood
 import androidx.compose.foundation.background
@@ -130,6 +132,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel = koinViewModel()) {
 
 @Composable
 private fun SubscriptionList(state: SubscriptionsState, currency: String, selectedKey: String?, viewModel: SubscriptionsViewModel) {
+    val moments = LocalMoments.current
     var showEnded by remember { mutableStateOf(false) }
     val groups = state.active.groupBy { it.period }.entries.sortedBy { it.key.ordinal }
     LazyColumn(
@@ -164,7 +167,10 @@ private fun SubscriptionList(state: SubscriptionsState, currency: String, select
                         currency = currency,
                         item = item,
                         onOpen = { viewModel.open(item.key) },
-                        onConfirm = { viewModel.confirm(item.key, item.name) },
+                        onConfirm = {
+                            viewModel.confirm(item.key, item.name)
+                            moments.show(Moment.Tucked(item.name, formatMoney(currency, item.amount)))
+                        },
                         onDismiss = { viewModel.dismiss(item.key, item.name) }
                     )
                 }

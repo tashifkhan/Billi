@@ -31,6 +31,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import sh.taf.billi.statement.StatementImageReader
+import sh.taf.billi.ui.reading.PhotoPreview
+import sh.taf.billi.ui.reading.loadPhotoPreview
+import kotlinx.coroutines.flow.update
 
 sealed class StatementUiState {
     data object Idle : StatementUiState()
@@ -38,7 +42,10 @@ sealed class StatementUiState {
         val completedChunks: Int = 0,
         val totalChunks: Int = 0,
         val currentFile: Int = 1,
-        val totalFiles: Int = 1
+        val totalFiles: Int = 1,
+        /** The file being read, and its picture when it's a photo, for the screen to show. */
+        val fileName: String? = null,
+        val preview: PhotoPreview? = null
     ) : StatementUiState()
 
     data class Preview(
@@ -117,16 +124,29 @@ class StatementImportViewModel(
             var lastErrorMessage: String? = null
 
             sources.forEachIndexed { fileIndex, source ->
+                _statementUiState.value = StatementUiState.Extracting(
+                    currentFile = fileIndex + 1,
+                    totalFiles = sources.size,
+                    fileName = statementFileName(source, fileIndex)
+                )
+                // Loads beside the reading, which doesn't wait for it.
+                val showing = launch {
+                    if (!StatementImageReader.isImage(source)) return@launch
+                    val preview = loadPhotoPreview(source) ?: return@launch
+                    _statementUiState.update { (it as? StatementUiState.Extracting)?.copy(preview = preview) ?: it }
+                }
                 try {
                     val result = statementExtraction.extractFromSource(
                         source = source,
                         onProgress = { completed, total ->
-                            _statementUiState.value = StatementUiState.Extracting(
-                                completedChunks = completed,
-                                totalChunks = total,
-                                currentFile = fileIndex + 1,
-                                totalFiles = sources.size
-                            )
+                            _statementUiState.update {
+                                (it as? StatementUiState.Extracting ?: StatementUiState.Extracting()).copy(
+                                    completedChunks = completed,
+                                    totalChunks = total,
+                                    currentFile = fileIndex + 1,
+                                    totalFiles = sources.size
+                                )
+                            }
                         }
                     )
                     chunksProcessed += result.chunksProcessed
@@ -140,6 +160,8 @@ class StatementImportViewModel(
                 } catch (e: Exception) {
                     lastErrorMessage = e.message
                     failedFiles += statementFileName(source, fileIndex)
+                } finally {
+                    showing.cancel()
                 }
             }
 

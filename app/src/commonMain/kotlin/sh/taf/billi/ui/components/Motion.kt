@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /*
  * Shared motion for the app. The spring values come from Expressive Clock
@@ -41,14 +42,16 @@ fun springCollapse(): ExitTransition =
 
 /**
  * Fades the content in while it rises [rise] and grows from [fromScale], once.
- * It doesn't replay after a rotation or when a tab comes back.
+ * It doesn't replay after a rotation or when a tab comes back. [delayMillis]
+ * holds it back, so rows can come in one after another.
  */
 @Composable
-fun Modifier.riseIn(fromScale: Float = 0.96f, rise: Dp = 12.dp): Modifier {
+fun Modifier.riseIn(fromScale: Float = 0.96f, rise: Dp = 12.dp, delayMillis: Int = 0): Modifier {
     var played by rememberSaveable { mutableStateOf(false) }
     val progress = remember { Animatable(if (played) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!played) {
+            delay(delayMillis.toLong())
             progress.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 380f))
             played = true
         }

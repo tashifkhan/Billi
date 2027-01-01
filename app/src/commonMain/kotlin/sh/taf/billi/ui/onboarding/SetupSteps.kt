@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.core.AppLockGuard
 import sh.taf.billi.ui.app.AppDestinations
+import sh.taf.billi.ui.components.riseIn
+import sh.taf.billi.ui.reading.InkedText
 import sh.taf.billi.ui.platform.handCursor
 import sh.taf.billi.ui.platform.isWebPlatform
 import sh.taf.billi.ui.settings.PalettePicker
@@ -337,9 +339,11 @@ private fun SmsPreview() {
             Column(Modifier.padding(MaterialTheme.spacing.medium)) {
                 Text("HDFCBK", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    "Rs.240.00 debited from A/c XX1234 to CHAAYOS on 09-11-26. UPI Ref 516912345678.",
-                    style = MaterialTheme.typography.bodyMedium
+                InkedText(
+                    text = "Rs.240.00 debited from A/c XX1234 to CHAAYOS on 09-11-26. UPI Ref 516912345678.",
+                    words = listOf("Rs.240.00", "CHAAYOS"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    delayMillis = 700
                 )
             }
         }
@@ -349,7 +353,8 @@ private fun SmsPreview() {
         Card(
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)),
-            modifier = Modifier.fillMaxWidth(0.88f).align(Alignment.End)
+            // Arrives once the pen has marked the amount and the shop.
+            modifier = Modifier.fillMaxWidth(0.88f).align(Alignment.End).riseIn(fromScale = 0.9f, rise = 24.dp, delayMillis = 1700)
         ) {
             Row(Modifier.padding(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
                 StepIcon(

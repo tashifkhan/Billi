@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.analytics
 
+import sh.taf.billi.ui.reading.RollingText
 import sh.taf.billi.ui.components.InfoTip
 
 import androidx.compose.foundation.background
@@ -112,13 +113,10 @@ internal fun MonthTotalCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
+            RollingText(
                 text = amount,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = color
             )
             if (change != null) {
                 Spacer(modifier = Modifier.height(4.dp))

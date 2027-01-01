@@ -1,5 +1,8 @@
 package sh.taf.billi.ui.transaction
 
+import sh.taf.billi.ui.format.formatMoney
+import sh.taf.billi.ui.moments.Moment
+import sh.taf.billi.ui.moments.LocalMoments
 import sh.taf.billi.platform.formatDate
 import sh.taf.billi.platform.BilliCalendar
 import sh.taf.billi.ui.platform.InPlaceBackHandler
@@ -85,6 +88,7 @@ fun TransactionDetailScreen(
     val settings by viewModel.settings.collectAsState()
     val currency = settings?.currency ?: "₹"
     val haptics = rememberHaptics()
+    val moments = LocalMoments.current
     val awaiting by approvalViewModel.awaiting.collectAsState()
     val accountChoices by approvalViewModel.choices.collectAsState()
     var choosingAccount by remember { mutableStateOf(false) }
@@ -511,6 +515,12 @@ fun TransactionDetailScreen(
                 haptics.reject()
                 showDeleteConfirm = false
                 viewModel.deleteTransaction(current.id)
+                moments.show(
+                    Moment.Torn(
+                        title = current.merchantName?.takeIf { it.isNotBlank() } ?: "Transaction",
+                        amount = formatMoney(currency, current.amount)
+                    )
+                )
                 onBack()
             },
             onDismiss = { showDeleteConfirm = false }

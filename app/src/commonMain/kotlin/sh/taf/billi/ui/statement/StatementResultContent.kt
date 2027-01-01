@@ -3,6 +3,9 @@ package sh.taf.billi.ui.statement
 import sh.taf.billi.ui.components.BilliMascot
 import androidx.compose.ui.unit.dp
 import sh.taf.billi.ui.components.BilliMood
+import sh.taf.billi.ui.components.riseIn
+import sh.taf.billi.ui.reading.CountUpText
+import sh.taf.billi.ui.reading.RevealTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,12 +59,13 @@ internal fun StatementSuccessContent(
             ) {
                 BilliMascot(mood = BilliMood.Celebrating, size = 64.dp, animate = true)
                 Column {
-                    Text(
-                        "Import complete",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    RevealTitle(
+                        text = "Import complete",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        delayMillis = 200
                     )
+                    Spacer(Modifier.height(MaterialTheme.spacing.smaller))
                     Text(
                         "Transactions are in your ledger and account balances were updated.",
                         style = MaterialTheme.typography.bodySmall,
@@ -71,9 +75,9 @@ internal fun StatementSuccessContent(
             }
         }
 
-        StatLine(label = "Imported", value = imported.toString())
-        StatLine(label = "Duplicates skipped", value = duplicates.toString())
-        StatLine(label = "Unselected skipped", value = skipped.toString())
+        StatLine(label = "Imported", value = imported, index = 0)
+        StatLine(label = "Duplicates skipped", value = duplicates, index = 1)
+        StatLine(label = "Unselected skipped", value = skipped, index = 2)
 
         Spacer(Modifier.height(MaterialTheme.spacing.smaller))
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
@@ -140,14 +144,15 @@ internal fun StatementErrorContent(
 }
 
 @Composable
-private fun StatLine(label: String, value: String) {
+private fun StatLine(label: String, value: Int, index: Int) {
     Row(
         modifier = Modifier
+            .riseIn(delayMillis = 350 + 90 * index)
             .fillMaxWidth()
             .padding(vertical = MaterialTheme.spacing.extraSmall),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        CountUpText(value, style = MaterialTheme.typography.bodyMedium, delayMillis = 350 + 90 * index)
     }
 }

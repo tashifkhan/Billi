@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.EditNotifications
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Inventory2
@@ -238,6 +239,7 @@ private fun ServicesSection(
                     AiService.STATEMENT_PHOTOS -> Icons.Rounded.Image
                     AiService.QUICK_ADD -> Icons.Rounded.AutoAwesome
                     AiService.MESSAGE_PARSE -> Icons.Rounded.Sms
+                    AiService.PAYMENT_EDIT -> Icons.Rounded.EditNotifications
                 },
                 position = groupPositionOf(index, services.size),
                 iconContainerColor = rowTone(index).container,

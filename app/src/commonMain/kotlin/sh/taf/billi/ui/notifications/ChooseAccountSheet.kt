@@ -41,7 +41,7 @@ import sh.taf.billi.ui.theme.spacing
 
 /**
  * "Which account paid?" for a payment an app reported without saying. The
- * "always" switch starts on: a UPI app usually pays from the same account.
+ * "always" switch starts off, so Billi keeps asking until told otherwise.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,7 +54,7 @@ fun ChooseAccountSheet(
 ) {
     val haptics = rememberHaptics()
     var selected by remember(item.transaction.id) { mutableStateOf<Account?>(null) }
-    var remember by remember(item.transaction.id) { mutableStateOf(true) }
+    var remember by remember(item.transaction.id) { mutableStateOf(false) }
     val tx = item.transaction
     val from = item.last4?.let { "${item.appName} ••$it" } ?: item.appName
 

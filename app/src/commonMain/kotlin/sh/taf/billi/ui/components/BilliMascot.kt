@@ -95,10 +95,16 @@ enum class BilliMood {
     Renewing,
 
     /** A plus on the wallet, grinning. Add the first thing. */
-    Adding
+    Adding,
+
+    /** Eyes down, looking at what's below. Leaning over a photo or page while AI reads it. */
+    Peeking,
+
+    /** Both paws over the eyes. Balances just got hidden. */
+    NotLooking
 }
 
-private enum class Eyes { Open, Happy, Asleep, Up, Wink }
+private enum class Eyes { Open, Happy, Asleep, Up, Down, Wink, Covered }
 private enum class Mouth { None, Smile, Grin, O, Flat, Small, Wobble }
 private enum class Brows { None, Set, Worried }
 private enum class Prop { None, Lock, Check, Alert, Coin, Chart, Magnifier, Renew, Plus }
@@ -130,10 +136,12 @@ private fun poseOf(mood: BilliMood): Pose = when (mood) {
     BilliMood.Searching -> Pose(Eyes.Up, Mouth.O, prop = Prop.Magnifier, motion = Motion.Tilt)
     BilliMood.Renewing -> Pose(Eyes.Open, Mouth.Smile, prop = Prop.Renew)
     BilliMood.Adding -> Pose(Eyes.Open, Mouth.Grin, prop = Prop.Plus, extra = Extra.Sparks)
+    BilliMood.Peeking -> Pose(Eyes.Down, motion = Motion.Tilt)
+    BilliMood.NotLooking -> Pose(Eyes.Covered, Mouth.Smile)
 }
 
 /** Fur and ink for the mascot. Ink turns light on dark backgrounds so the face stays visible. */
-private object BilliColors {
+internal object BilliColors {
     val Ear = Color(0xFFE88C2E)
     val Body = Color(0xFFDC781B)
     val InkOnLight = Color(0xFF5E2F0E)
@@ -169,7 +177,8 @@ fun BilliMascot(
 
     var blinking by remember { mutableStateOf(false) }
     var tapWink by remember { mutableStateOf(false) }
-    val canBlink = pose.eyes == Eyes.Open || pose.eyes == Eyes.Up || pose.eyes == Eyes.Wink
+    val canBlink = pose.eyes == Eyes.Open || pose.eyes == Eyes.Up || pose.eyes == Eyes.Down ||
+        pose.eyes == Eyes.Wink
     LaunchedEffect(live, canBlink) {
         if (!live || !canBlink) return@LaunchedEffect
         while (true) {
@@ -451,6 +460,23 @@ private fun bodyVector(pose: Pose, eyes: Eyes, ink: Color): ImageVector {
         Eyes.Up -> {
             openEye(91f, 101f)
             openEye(157f, 101f)
+        }
+        Eyes.Down -> {
+            // The catchlight sits low, so the eye looks down and not just lower.
+            for (cx in listOf(84f, 150f)) {
+                pen.fill(circle(cx, 109f, 9f), ink)
+                pen.fill(circle(cx - 2.5f, 113f, 2.8f), glint)
+            }
+        }
+        Eyes.Covered -> for (side in listOf(-1f, 1f)) {
+            // An arm up from the wallet, then the mitten over the eye. Outline first, fur on top.
+            val x = 120f + 33f * side
+            val arm = "M ${120f + 52f * side} 142 L $x 108"
+            pen.stroke(arm, 25f)
+            pen.fill(circle(x, 105f, 19f), ink)
+            pen.stroke(arm, 18f, BilliColors.Ear)
+            pen.fill(circle(x, 105f, 15.5f), BilliColors.Ear)
+            for (toe in listOf(-6f, 0f, 6f)) pen.stroke("M ${x + toe} 91 L ${x + toe} 98", 3f)
         }
         Eyes.Wink -> {
             pen.stroke(EYE_LEFT_CLOSED, 7.5f)

@@ -2,6 +2,36 @@
 
 Every Billi release, newest first. Releases up to 1.8.0 shipped as Paisa. Each version's APK is on the [releases page](https://github.com/tashifkhan/Billi/releases) and in the F-Droid repo at `https://tashif.codes/fdroid/repo`.
 
+## 2.4.0
+
+### Editable payment alerts
+
+- Payment notifications now show what you spent: the amount, shop, category and account, with the merchant's icon. Expand the alert to see this month's total for that category or what's left of its budget.
+- Balances stay out of alerts when "Hide balances by default" is on or your lock screen hides sensitive content.
+- Change a payment without opening Billi. Tap one of the suggested category or account chips, or tap Change and write something like "groceries, 450", "paid with SBI", "at Chaayos", "yesterday" or "note lunch with Ali".
+- Simple replies are read on the phone with no AI. Anything else goes to the model you pick under AI > Change from an alert, with the reply, that payment's details and your category and account names. The bank's message is never sent.
+- If Gemini Nano is your only model, Android won't run it in the background, so the alert offers Finish in Billi instead. The change opens there with your text waiting.
+- Undo shows after each change and does nothing if the payment changed again since.
+
+### Payments to review
+
+- Payment apps like Google Pay are no longer accounts. Their payments wait for you to choose an account, and Billi no longer guesses your only bank account for them.
+- A badge in the Home top bar shows how many things need review. Tap it to go through them one at a time.
+- The review counts payments with no account, unclear payments with no name or filed under Other, and unread messages Billi couldn't read. Each card asks only for what's missing. If Other is right, tap Keep as is and it won't ask again.
+- For unread messages choose Dismiss or Add. Billi fills in the amount when it can find one and warns if you already saved a payment of that amount within a day.
+- Skipping a message keeps it in your list under Other with "Account not set" and in the badge count, so you can finish it later. Dismissed messages never go in the list.
+- Review cards are paper receipts with Billi peeking over the edge, with a receipt for what you sorted at the end. The buttons are an M3 button group that changes shape as you press.
+
+### Motion across the app
+
+- Adding with AI plays a reading scene: your photo drops in as a paper print, Billi climbs up to read it, a pen traces the receipt and the title wipes in. Typed notes, PDFs and voice notes get their own versions. Tap the print to make Billi duck.
+- Statement import, bill splitting and SMS scanning use the same reading scene, and setup step titles wipe in with an underline.
+- Draft expenses are now a short receipt for the shop and amount, with an Expense or Income switch, and simple rows for category, account, date, time and description. Formatting buttons only show when you tap the description. Several drafts show as a list with ticks.
+- Saving a payment drops a slip into Billi's wallet, and income brings coins. Deleting a transaction tears its slip in half. Slips follow hidden balances.
+- Hiding balances makes Billi cover its eyes, and showing them brings a quick look around. Settling a debt rolls the amount to zero and stamps "Settled".
+- Analytics charts draw themselves in and the totals roll when the period changes. Overspent budgets get a red pen circle, and transaction amounts get a pen underline.
+- A failed unlock makes Billi look worried. Empty screens wipe in their title, and Billi's mood follows Local AI and backup status.
+
 ## 2.3.0
 
 ### Account statements

@@ -7,9 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
+import sh.taf.billi.alerts.PaymentAlerts
 import sh.taf.billi.ingest.IngestResult
 import sh.taf.billi.ingest.PendingAiProcessor
-import sh.taf.billi.ingest.TransactionAlerts
 import sh.taf.billi.ingest.TransactionIngestor
 import sh.taf.billi.widget.BilliWidgets
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +24,7 @@ class SmsBroadcastReceiver : BroadcastReceiver(), KoinComponent {
 
     private val ingestor: TransactionIngestor by inject()
     private val pendingAi: PendingAiProcessor by inject()
+    private val alerts: PaymentAlerts by inject()
 
     companion object {
         private const val TAG = "SmsBroadcastReceiver"
@@ -58,8 +59,10 @@ class SmsBroadcastReceiver : BroadcastReceiver(), KoinComponent {
                     when {
                         result.saved && id != null -> {
                             Log.d(TAG, "Saved live SMS transaction $id")
-                            TransactionAlerts.transactionSaved(context, id, "New transaction", "Saved from $sender")
+                            alerts.saved(id)
                         }
+                        // The bank's text filled in a payment an app reported first.
+                        result.outcome == IngestResult.Outcome.MERGED && id != null -> alerts.refresh(id)
                         result.outcome == IngestResult.Outcome.QUEUED_FOR_AI -> pendingAi.promptForQueued(sender)
                         else -> Log.d(TAG, "SMS not saved: ${result.outcome} ${result.detail.orEmpty()}")
                     }

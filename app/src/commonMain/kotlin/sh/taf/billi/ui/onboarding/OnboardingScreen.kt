@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.onboarding
 
+import sh.taf.billi.ui.reading.RevealTitle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -254,12 +255,8 @@ private fun SetupButtons(
 @Composable
 internal fun StepHeading(title: String, body: String) {
     Spacer(Modifier.height(MaterialTheme.spacing.medium))
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.Bold
-    )
-    Spacer(Modifier.height(MaterialTheme.spacing.smaller))
+    RevealTitle(text = title, style = MaterialTheme.typography.headlineMedium, delayMillis = 180)
+    Spacer(Modifier.height(MaterialTheme.spacing.small))
     Text(
         text = body,
         style = MaterialTheme.typography.bodyLarge,

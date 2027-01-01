@@ -170,6 +170,8 @@ fun MarkdownField(
     placeholder: String,
     modifier: Modifier = Modifier,
     alwaysOpen: Boolean = false,
+    /** Opens in the editor with the keyboard up, for a field that appears because it was asked for. */
+    startOpen: Boolean = false,
     minHeight: Dp = 96.dp
 ) {
     val haptics = rememberHaptics()
@@ -177,7 +179,7 @@ fun MarkdownField(
     val focusRequester = remember { FocusRequester() }
     val colors = mdColors()
     val styling = remember(colors) { MarkdownStyling(colors) }
-    var editing by remember { mutableStateOf(alwaysOpen) }
+    var editing by remember { mutableStateOf(alwaysOpen || startOpen) }
     var hadFocus by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     // The value can change from outside, e.g. a task box ticked in the rendered view.

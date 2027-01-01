@@ -1,5 +1,7 @@
 package sh.taf.billi.ui.components.charts
 
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.animation.core.FastOutSlowInEasing
 import sh.taf.billi.platform.formatFixed
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -62,6 +64,7 @@ fun LineChart(
     val haptics = rememberHaptics()
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val markerColor = MaterialTheme.colorScheme.outline
+    val drawIn = rememberDrawIn(listOf(labels, seriesA, seriesB))
 
     Column(modifier = modifier.fillMaxWidth()) {
         var chartSize by remember { mutableStateOf(IntSize.Zero) }
@@ -157,8 +160,21 @@ fun LineChart(
                     )
                 )
             }
-            drawSeries(seriesB, colorB, fill = false, dashed = true)
-            drawSeries(seriesA, colorA, fill = true, dashed = false)
+            // Traced left to right, with the pen's tip at the end of the main line.
+            val reach = FastOutSlowInEasing.transform(drawIn.value)
+            val edge = if (reach < 1f) size.width * reach else Float.MAX_VALUE
+            clipRect(left = -Float.MAX_VALUE, top = -Float.MAX_VALUE, right = edge, bottom = Float.MAX_VALUE) {
+                drawSeries(seriesB, colorB, fill = false, dashed = true)
+                drawSeries(seriesA, colorA, fill = true, dashed = false)
+            }
+            if (reach > 0f && reach < 1f && step > 0f) {
+                val i = (edge / step).toInt()
+                val from = seriesA.getOrNull(i)
+                val to = seriesA.getOrNull(i + 1)
+                if (from != null && to != null) {
+                    drawCircle(colorA, 5.dp.toPx(), point(i, from + (to - from) * (edge / step - i)).copy(x = edge))
+                }
+            }
 
             selected?.let { index ->
                 val x = index * step

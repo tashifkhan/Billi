@@ -1,5 +1,9 @@
 package sh.taf.billi.ui.analytics
 
+import sh.taf.billi.ui.components.charts.rememberDrawIn
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +64,7 @@ internal fun RankRow(rank: RankItem, currency: String, onClick: () -> Unit) {
         rank.icon != null -> toneAccent
         else -> MaterialTheme.colorScheme.primary
     }
+    val drawIn = rememberDrawIn(rank.share, millis = 600)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -118,6 +123,10 @@ internal fun RankRow(rank: RankItem, currency: String, onClick: () -> Unit) {
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(rank.share.coerceIn(0.02f, 1f))
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                        scaleX = FastOutSlowInEasing.transform(drawIn.value)
+                    }
                     .clip(RoundedCornerShape(2.dp))
                     .background(accent)
             )

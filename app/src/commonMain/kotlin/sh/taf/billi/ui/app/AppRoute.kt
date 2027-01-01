@@ -57,6 +57,7 @@ val FullScreen.slug: String
         FullScreen.CURRENCY -> "currency"
         FullScreen.BACKUP -> "backup"
         FullScreen.ABOUT -> "about"
+        FullScreen.REVIEW -> "review"
     }
 
 /**

@@ -52,6 +52,7 @@ internal class DemoLocalAiEngine(
         return when {
             request.system.contains("payment message reader", ignoreCase = true) -> paymentReply(request.prompt)
             request.system.contains("restaurant bills", ignoreCase = true) -> billReply()
+            request.system.contains("change one payment", ignoreCase = true) -> editReply(request.prompt)
             else -> draftReply(request.prompt)
         }
     }
@@ -107,6 +108,10 @@ internal class DemoLocalAiEngine(
             append('}')
         }
     }
+
+    /** Keeps whatever was typed on a payment alert as the payment's note. */
+    private fun editReply(prompt: String): String =
+        "{\"note\":" + json(prompt.substringAfter("What the user wants changed:\n").substringBefore('\n')) + "}"
 
     private fun draftReply(prompt: String): String {
         val today = Regex("""\b\d{4}-\d{2}-\d{2}\b""").find(prompt)?.value ?: currentDate()

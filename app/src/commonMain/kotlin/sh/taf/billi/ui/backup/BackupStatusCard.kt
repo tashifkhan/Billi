@@ -1,5 +1,6 @@
 package sh.taf.billi.ui.backup
 
+import sh.taf.billi.ui.reading.readingShimmer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,7 +92,8 @@ internal fun BackupStatusCard(
                 Text(
                     busy,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.readingShimmer()
                 )
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             } else {

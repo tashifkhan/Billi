@@ -90,7 +90,7 @@ fun AboutScreen(
                     add(Triple(Icons.Rounded.Sms, "Bank SMS", "Read and parsed on the phone. The messages never leave it."))
                 }
                 add(Triple(Icons.Rounded.CloudSync, "Backup and sync", "Only to the ${if (googleDriveSupported) "Google Drive, Nextcloud" else "Nextcloud server"} or file you pick. AES-256-GCM encrypted when you set a password."))
-                add(Triple(Icons.Rounded.AutoAwesome, "AI", "Off until you add a key. Only what you send, like a note, receipt or statement, goes to the provider you chose."))
+                add(Triple(Icons.Rounded.AutoAwesome, "AI", "Off until you add a key. Only what you send, like a note, receipt, statement or a change typed on a payment alert, goes to the provider you chose. A typed change goes with that payment's details and your category and account names."))
             }
             SettingsGroup {
                 privacy.forEachIndexed { i, (icon, title, body) ->
